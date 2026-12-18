@@ -96,6 +96,14 @@ CarvingSummary carveSignatures(
                           ? 0
                           : static_cast<size_t>(end - pending.begin()) +
                                 endings[kind].size();
+      // PDF writers end the file with "%%EOF" plus an optional end-of-line
+      // marker (CR, LF or CRLF); keep it so the carved file matches the original.
+      if (length && kind == 1) {
+        if (length < pending.size() && pending[length] == '\r')
+          ++length;
+        if (length < pending.size() && pending[length] == '\n')
+          ++length;
+      }
       if (length && kind == 2) {
         const size_t record = length - 4;
         if (pending.size() < record + 22)

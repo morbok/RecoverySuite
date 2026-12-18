@@ -62,6 +62,9 @@ jobs:
       - name: Standard-formatted exFAT device recovery
         if: matrix.build_type == 'Release'
         run: bash scripts/qa_exfat_device.sh build/bin/RecoverySuite_CLI
+      - name: End-to-end recovery self-test (FAT32/exFAT/NTFS/ext4/lost partition/signatures)
+        if: matrix.build_type == 'Release'
+        run: sudo bash scripts/selftest_e2e.sh build/bin/RecoverySuite_CLI
       - uses: actions/upload-artifact@v4
         if: matrix.build_type == 'Release'
         with:
