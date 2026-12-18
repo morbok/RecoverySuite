@@ -65,6 +65,9 @@ jobs:
       - name: End-to-end recovery self-test (FAT32/exFAT/NTFS/ext4/lost partition/signatures)
         if: matrix.build_type == 'Release'
         run: sudo bash scripts/selftest_e2e.sh build/bin/RecoverySuite_CLI
+      - name: Local web interface tests
+        if: matrix.build_type == 'Release'
+        run: python3 -m unittest discover -s tests -p test_webui.py
       - uses: actions/upload-artifact@v4
         if: matrix.build_type == 'Release'
         with:

@@ -20,6 +20,12 @@ tools are available) and View → Language (Match system / English / Türkçe, a
 Sizes are shown as kB/MB/GB with exact bytes in tooltips. Messages produced by the recovery engine
 itself remain English.
 
+Added an optional local web interface (webui/recoverysuite_web.py, Python standard library only) that
+drives RecoverySuite_CLI through the same four steps in Turkish or English with light/dark themes.
+It listens on 127.0.0.1 only, requires a per-run token, checks the Host header, sends a strict CSP,
+runs one job at a time with an argument list (no shell) and refuses outputs inside the source. See
+docs/WEB_UI.md; tests/test_webui.py covers it with a stub CLI.
+
 # 2026-10-31 — NTFS tree/checking and deleted candidates
 
 Added NTFS directory paths with sequence/depth/cycle checks, checked allocation/index recovery,

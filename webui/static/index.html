@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecoverySuite</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="mark" aria-hidden="true">R</div>
+    <div class="brand">RecoverySuite</div>
+    <div class="badge" data-i18n="badge"></div>
+    <div class="spacer"></div>
+    <button type="button" class="btn ghost" id="lang" aria-label="Language"></button>
+    <button type="button" class="btn ghost" id="theme"></button>
+  </header>
+
+  <nav class="steps" aria-label="Steps" id="steps"></nav>
+
+  <div class="alert" id="alert" role="alert" hidden></div>
+
+  <main class="card">
+    <!-- 1. Drive -->
+    <section id="view-drive">
+      <h1 data-i18n="driveTitle"></h1>
+      <p class="muted" data-i18n="driveIntro"></p>
+      <div class="drives" id="drives" role="radiogroup" aria-labelledby="driveListLabel"></div>
+      <p class="muted small" id="driveListLabel" data-i18n="driveListHint"></p>
+      <div class="row">
+        <button type="button" class="btn" id="refresh" data-i18n="refresh"></button>
+        <label class="check"><input type="checkbox" id="showAll"> <span data-i18n="showAll"></span></label>
+      </div>
+      <details class="image">
+        <summary data-i18n="imageToggle"></summary>
+        <label class="field"><span data-i18n="imagePath"></span>
+          <input type="text" id="imagePath" placeholder="/path/to/disk.img" autocomplete="off" spellcheck="false"></label>
+      </details>
+      <p class="notice" data-i18n="readOnlyNote"></p>
+      <div class="row end"><button type="button" class="btn primary" id="useSource" data-i18n="useSource"></button></div>
+    </section>
+
+    <!-- 2. Search -->
+    <section id="view-search" hidden>
+      <h1 data-i18n="searchTitle"></h1>
+      <div class="chip" id="sourceChip"></div>
+      <p class="muted" data-i18n="searchIntro"></p>
+      <label class="check"><input type="checkbox" id="deep" checked> <span data-i18n="deep"></span></label>
+      <div id="scanRunning" class="running" hidden>
+        <div class="row between"><strong data-i18n="scanning"></strong><span id="scanElapsed" class="muted"></span></div>
+        <div class="bar indeterminate" role="progressbar" aria-label="Scan in progress"><div></div></div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="backToDrive" data-i18n="back"></button>
+        <div class="spacer"></div>
+        <button type="button" class="btn danger" id="cancelScan" data-i18n="cancel" hidden></button>
+        <button type="button" class="btn primary" id="startScan" data-i18n="startScan"></button>
+      </div>
+    </section>
+
+    <!-- 3. Review -->
+    <section id="view-review" hidden>
+      <h1 data-i18n="reviewTitle"></h1>
+      <p class="muted" id="reviewSummary"></p>
+      <div class="row">
+        <label class="field grow"><span data-i18n="filter"></span>
+          <input type="search" id="filter" autocomplete="off"></label>
+        <button type="button" class="btn" id="selectVisible" data-i18n="selectVisible"></button>
+        <button type="button" class="btn" id="clearSel" data-i18n="clearSel"></button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th scope="col"><span class="sr" data-i18n="select"></span></th>
+            <th scope="col" data-i18n="colName"></th>
+            <th scope="col" data-i18n="colWhere"></th>
+            <th scope="col" class="num" data-i18n="colSize"></th>
+            <th scope="col" data-i18n="colConf"></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <details class="details"><summary data-i18n="scanDetails"></summary><pre id="scanDetails"></pre></details>
+      <div class="row">
+        <label class="field grow"><span data-i18n="destination"></span>
+          <input type="text" id="output" placeholder="/media/backup/recovered" autocomplete="off" spellcheck="false"></label>
+        <button type="button" class="btn primary" id="recover"></button>
+      </div>
+    </section>
+
+    <!-- 4. Recover -->
+    <section id="view-recover" hidden>
+      <div id="recoverRunning" class="running" hidden>
+        <h1 data-i18n="recovering"></h1>
+        <div class="bar indeterminate" role="progressbar" aria-label="Recovery in progress"><div></div></div>
+        <div class="row"><span id="recoverElapsed" class="muted"></span><div class="spacer"></div>
+          <button type="button" class="btn danger" id="cancelRecover" data-i18n="cancel"></button></div>
+      </div>
+      <div id="recoverDone" hidden>
+        <h1 id="doneTitle"></h1>
+        <p class="muted" id="doneText"></p>
+        <div class="stats" id="doneStats"></div>
+        <details class="details"><summary data-i18n="scanDetails"></summary><pre id="recoverDetails"></pre></details>
+        <div class="row"><button type="button" class="btn" id="backToReview" data-i18n="backToReview"></button>
+          <button type="button" class="btn primary" id="newScan" data-i18n="newScan"></button></div>
+      </div>
+    </section>
+  </main>
+  <p class="foot muted small" data-i18n="foot"></p>
+</div>
+</body>
+</html>
