@@ -11,11 +11,12 @@
 #include <QGroupBox>
 namespace recoverysuite::gui::widgets {
 RecoveryConfigurationWidget::RecoveryConfigurationWidget(QWidget* parent) : QWidget(parent) {
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = new QVBoxLayout(this); layout->setContentsMargins(0, 4, 0, 0); layout->setSpacing(12);
+    auto* heading = new QLabel(tr("Search for lost data"), this); heading->setProperty("role", "heading"); layout->addWidget(heading);
     sourceLabel_ = new QLabel(tr("No drive selected"), this); sourceLabel_->setWordWrap(true);
-    sourceLabel_->setTextFormat(Qt::PlainText); layout->addWidget(sourceLabel_);
+    sourceLabel_->setTextFormat(Qt::PlainText); sourceLabel_->setProperty("role", "metric"); layout->addWidget(sourceLabel_);
     auto* help = new QLabel(tr("Start with an automatic scan. It searches the whole source for surviving FAT/exFAT/NTFS/ext4 volumes and deleted-file records, then JPEG/PDF/ZIP signatures. Review the found files before choosing what to recover. Damaged writes, overwritten bytes and SSD TRIM can make some data unrecoverable. ext4 currently reconstructs retained allocated files; deleted ext4 metadata and journal replay are unsupported. Other filesystems and encrypted data are not supported yet."), this);
-    help->setWordWrap(true); layout->addWidget(help);
+    help->setWordWrap(true); help->setProperty("role", "hint"); layout->addWidget(help);
     deep_=new QCheckBox(tr("Also run a deep signature search (slower; turn off to inspect filesystem results sooner)"),this);deep_->setObjectName("deepSignatureSearch");deep_->setChecked(true);layout->addWidget(deep_);
     mode_ = new QComboBox(this); mode_->setObjectName("scanMode");
     mode_->addItem(tr("Automatic scan — find lost data")); mode_->addItem(tr("Advanced — choose a specific method")); layout->addWidget(mode_);
@@ -47,19 +48,19 @@ RecoveryConfigurationWidget::RecoveryConfigurationWidget(QWidget* parent) : QWid
     verify_ = new QCheckBox(tr("Read saved files back and compare their bytes"), this);
     verify_->setObjectName("verifyOutput"); verify_->setChecked(true); advancedLayout->addWidget(verify_);
     layout->addWidget(advanced_); advanced_->hide();
-    auto* start = new QPushButton(tr("Search for lost data"), this); start->setObjectName("startImageRecovery");
+    auto* start = new QPushButton(tr("Search for lost data"), this); start->setObjectName("startImageRecovery"); start->setProperty("role", "primary"); start->setMinimumHeight(40);
     layout->addWidget(start); connect(start, &QPushButton::clicked, this, &RecoveryConfigurationWidget::validateConfiguration);
     connect(mode_, &QComboBox::currentIndexChanged, this, [this,start](int index) {
         deep_->setVisible(index==0);advanced_->setVisible(index == 1); start->setText(index == 0 ? tr("Search for lost data") : tr("Validate and recover"));
     });
     connect(method_, &QComboBox::currentIndexChanged, this, [this] { mode_->setCurrentIndex(1); });
     status_ = new QLabel(this); status_->setObjectName("configurationStatus"); status_->setTextFormat(Qt::PlainText);
-    status_->setWordWrap(true); layout->addWidget(status_); layout->addStretch();
+    status_->setWordWrap(true); status_->setProperty("role", "status"); layout->addWidget(status_); layout->addStretch();
 }
 void RecoveryConfigurationWidget::setRecoveryService(application::service::GUIRecoveryService* service) { service_ = service; }
 void RecoveryConfigurationWidget::setSelectedDevice(const QString& path) {
     resumeSession_=false;session_->clear();mode_->setCurrentIndex(0);
-    source_ = path; sourceLabel_->setText(path); start_->setText("0"); status_->clear();
+    source_ = path; sourceLabel_->setText(tr("Source (read-only): %1").arg(path)); start_->setText("0"); status_->clear();
     if (service_) count_->setText(QString::number(service_->getDiskInfo(path.toStdString()).totalSectors));
 }
 application::service::models::RecoveryOperation RecoveryConfigurationWidget::getRecoveryOperation() const {

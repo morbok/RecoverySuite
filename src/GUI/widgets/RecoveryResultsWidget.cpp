@@ -20,13 +20,15 @@ namespace recoverysuite::gui::widgets {
 RecoveryResultsWidget::RecoveryResultsWidget(QWidget *parent)
     : QWidget(parent) {
   auto *layout = new QVBoxLayout(this);
+  layout->setContentsMargins(0, 4, 0, 0);
+  layout->setSpacing(10);
   heading_ = new QLabel(tr("Recovery results"), this);
-  heading_->setStyleSheet("font-size: 24px; font-weight: 600;");
+  heading_->setProperty("role", "heading");
   layout->addWidget(heading_);
   scanBanner_ = new QLabel(this);
   scanBanner_->setTextFormat(Qt::PlainText);
   scanBanner_->setWordWrap(true);
-  scanBanner_->setStyleSheet("font-size: 16px; padding: 6px 0;");
+  scanBanner_->setProperty("role", "subheading");
   layout->addWidget(scanBanner_);
   summaryPanel_ = new QWidget(this);
   auto *form = new QFormLayout(summaryPanel_);
@@ -59,6 +61,7 @@ RecoveryResultsWidget::RecoveryResultsWidget(QWidget *parent)
   detailsTextEdit_->setReadOnly(true);
   detailsToggle_ = new QPushButton(tr("Scan details and limitations"), this);
   detailsToggle_->setCheckable(true);
+  detailsToggle_->setProperty("role", "link");
   layout->addWidget(detailsToggle_);
   connect(detailsToggle_, &QPushButton::toggled, detailsTextEdit_,
           &QWidget::setVisible);
@@ -71,6 +74,7 @@ RecoveryResultsWidget::RecoveryResultsWidget(QWidget *parent)
   candidates_->setHeaderLabels(
       {tr("Filename"), tr("Location"), tr("Bytes"), tr("Confidence")});
   candidates_->setRootIsDecorated(false);
+  candidates_->setAlternatingRowColors(true);
   candidates_->header()->setStretchLastSection(true);
   candidates_->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
   candidates_->header()->setSectionResizeMode(1, QHeaderView::Stretch);
@@ -87,6 +91,7 @@ RecoveryResultsWidget::RecoveryResultsWidget(QWidget *parent)
   previewStatus_->setObjectName("previewStatus");
   previewStatus_->setTextFormat(Qt::PlainText);
   previewStatus_->setWordWrap(true);
+  previewStatus_->setProperty("role", "hint");
   layout->addWidget(previewStatus_);
   previewImage_ = new QLabel(this);
   previewImage_->setObjectName("candidateImagePreview");
@@ -118,6 +123,7 @@ RecoveryResultsWidget::RecoveryResultsWidget(QWidget *parent)
   });
   reviewControls_ = new QWidget(this);
   auto *controls = new QVBoxLayout(reviewControls_);
+  controls->setContentsMargins(0, 0, 0, 0);
   filter_ = new QLineEdit(this);
   filter_->setObjectName("candidateFilter");
   filter_->setPlaceholderText(
@@ -141,6 +147,8 @@ RecoveryResultsWidget::RecoveryResultsWidget(QWidget *parent)
   controls->addLayout(destination);
   recover_ = new QPushButton(tr("Recover selected files"), this);
   recover_->setObjectName("recoverSelected");
+  recover_->setProperty("role", "primary");
+  recover_->setMinimumHeight(40);
   controls->addWidget(recover_);
   layout->addWidget(reviewControls_);
   connect(filter_, &QLineEdit::textChanged, this, [this](const QString &text) {

@@ -5,10 +5,25 @@
 #include <QGroupBox>
 #include <QTimer>
 #include <QString>
+#include <QHash>
 
 namespace recoverysuite {
 namespace gui {
 namespace widgets {
+
+namespace {
+QString friendlyOperation(const QString& name) {
+    static const QHash<QString, QString> names{
+        {"disk_scan", QObject::tr("Searching the drive for lost files")},
+        {"disk_recovery", QObject::tr("Recovering selected files")},
+        {"disk_rescue", QObject::tr("Rescuing readable sectors to an image")},
+        {"disk_preview", QObject::tr("Reading a preview")},
+        {"disk_save_scan", QObject::tr("Saving scan results")},
+        {"disk_load_scan", QObject::tr("Opening saved scan")},
+        {"carving", QObject::tr("Signature search")}};
+    return names.value(name, name);
+}
+}
 
 OperationProgressWidget::OperationProgressWidget(QWidget *parent)
     : QWidget(parent) {
@@ -22,11 +37,11 @@ OperationProgressWidget::~OperationProgressWidget() {
 void OperationProgressWidget::setupUI() {
     // Main layout
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(10, 10, 10, 10);
+    mainLayout->setContentsMargins(0, 4, 0, 0);
     mainLayout->setSpacing(10);
 
     // Progress group box
-    progressGroupBox_ = new QGroupBox("Operation Progress", this);
+    progressGroupBox_ = new QGroupBox(tr("Progress"), this);
     progressLayout_ = new QVBoxLayout(progressGroupBox_);
     progressLayout_->setContentsMargins(15, 20, 15, 15);
     progressLayout_->setSpacing(10);
@@ -34,12 +49,7 @@ void OperationProgressWidget::setupUI() {
     // Operation name label
     operationLabel_ = new QLabel("No operation running", this);
     operationLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    operationLabel_->setStyleSheet(
-        "QLabel { "
-        "   font-weight: bold; "
-        "   font-size: 14px; "
-        "   padding: 4px; "
-        "}");
+    operationLabel_->setProperty("role", "subheading");
     progressLayout_->addWidget(operationLabel_);
 
     // Progress bar
@@ -48,72 +58,51 @@ void OperationProgressWidget::setupUI() {
     progressBar_->setMaximum(100);
     progressBar_->setValue(0);
     progressBar_->setTextVisible(true);
-    progressBar_->setStyleSheet(
-        "QProgressBar { "
-        "   border: 2px solid grey; "
-        "   border-radius: 5px; "
-        "   text-align: center; "
-        "   height: 25px; "
-        "}"
-        "QProgressBar::chunk { "
-        "   background-color: #4CAF50; "
-        "   width: 10px; "
-        "}");
+    progressBar_->setMinimumHeight(26);
     progressLayout_->addWidget(progressBar_);
 
     // Status label
     statusLabel_ = new QLabel("Ready", this);
     statusLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    statusLabel_->setStyleSheet(
-        "QLabel { "
-        "   padding: 4px; "
-        "   background-color: #f9f9f9; "
-        "   border: 1px solid #ddd; "
-        "   border-radius: 3px; "
-        "}");
+    statusLabel_->setProperty("role", "notice");
     progressLayout_->addWidget(statusLabel_);
 
     // Details label
     detailsLabel_ = new QLabel("", this);
     detailsLabel_->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     detailsLabel_->setWordWrap(true);
-    detailsLabel_->setStyleSheet(
-        "QLabel { "
-        "   padding: 4px; "
-        "   color: #666; "
-        "   font-size: 12px; "
-        "}");
+    detailsLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(detailsLabel_);
 
     // Additional labels for detailed information
     processedBytesLabel_ = new QLabel("Processed: 0 bytes", this);
     processedBytesLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    processedBytesLabel_->setStyleSheet("QLabel { padding: 2px; }");
+    processedBytesLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(processedBytesLabel_);
 
     totalBytesLabel_ = new QLabel("Total: unknown", this);
     totalBytesLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    totalBytesLabel_->setStyleSheet("QLabel { padding: 2px; }");
+    totalBytesLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(totalBytesLabel_);
 
     elapsedTimeLabel_ = new QLabel("Elapsed: 0s", this);
     elapsedTimeLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    elapsedTimeLabel_->setStyleSheet("QLabel { padding: 2px; }");
+    elapsedTimeLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(elapsedTimeLabel_);
 
     recoveredItemsLabel_ = new QLabel("Recovered: 0 items", this);
     recoveredItemsLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    recoveredItemsLabel_->setStyleSheet("QLabel { padding: 2px; }");
+    recoveredItemsLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(recoveredItemsLabel_);
 
     failedItemsLabel_ = new QLabel("Failed: 0 items", this);
     failedItemsLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    failedItemsLabel_->setStyleSheet("QLabel { padding: 2px; }");
+    failedItemsLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(failedItemsLabel_);
 
     cancellableLabel_ = new QLabel("Cancellable: No", this);
     cancellableLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    cancellableLabel_->setStyleSheet("QLabel { padding: 2px; }");
+    cancellableLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(cancellableLabel_);
 
     // Add group box to main layout
@@ -127,7 +116,7 @@ void OperationProgressWidget::setupUI() {
 
 void OperationProgressWidget::updateProgress(const QString& operationName, int progress, const QString& statusText) {
     // Update operation name
-    operationLabel_->setText(operationName);
+    operationLabel_->setText(friendlyOperation(operationName));
 
     // Update progress bar
     progressBar_->setRange(0, 100);
@@ -155,7 +144,7 @@ void OperationProgressWidget::updateProgress(const QString& operationName,
                                             uint64_t failedItemsCount,
                                             bool isCancellable) {
     // Update operation name
-    operationLabel_->setText(operationName);
+    operationLabel_->setText(friendlyOperation(operationName));
 
     // Update progress bar
     progressBar_->setRange(0, totalBytes > 0 ? 100 : 0);

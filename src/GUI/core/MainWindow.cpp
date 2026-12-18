@@ -1,4 +1,8 @@
 #include "MainWindow.h"
+#include "Theme.h"
+#include <QActionGroup>
+#include <QFrame>
+#include <QStyle>
 #include "GUI/widgets/SourceDiscoveryWidget.h"
 #include "GUI/widgets/RecoveryConfigurationWidget.h"
 #include "GUI/widgets/OperationProgressWidget.h"
@@ -28,7 +32,7 @@ MainWindow::MainWindow(application::service::GUIRecoveryService* service, QWidge
     qRegisterMetaType<application::service::models::RecoveryProgress>();
     qRegisterMetaType<application::service::models::RecoveryResult>();
     setWindowTitle(tr("RecoverySuite — Recover lost data")); resize(1100, 800); setMinimumSize(800, 600);
-    setStyleSheet("QPushButton { padding: 7px 14px; } QLineEdit, QComboBox { padding: 5px; } QTreeWidget { alternate-background-color: palette(alternate-base); } QGroupBox { margin-top: 12px; padding-top: 12px; }");
+    Theme::apply(Theme::saved());
     auto* file = menuBar()->addMenu(tr("File"));
     file->addAction(tr("Choose source drive…"), this, &MainWindow::showSources);
     file->addAction(tr("Resume session…"),this,[this] {
@@ -63,6 +67,13 @@ MainWindow::MainWindow(application::service::GUIRecoveryService* service, QWidge
         state_.forceTransitionTo(ApplicationState::RECOVERY_CONFIGURATION);handleStartRecovery();
     });
     file->addAction(tr("Exit"), this, &QWidget::close);
+    auto* view=menuBar()->addMenu(tr("View"));
+    auto* themeMenu=view->addMenu(tr("Appearance"));
+    auto* themes=new QActionGroup(this);
+    for(const auto mode:{Theme::Mode::System,Theme::Mode::Light,Theme::Mode::Dark}) {
+        auto* action=themeMenu->addAction(Theme::name(mode));action->setCheckable(true);action->setChecked(Theme::saved()==mode);
+        themes->addAction(action);connect(action,&QAction::triggered,this,[mode]{Theme::choose(mode);});
+    }
     auto* help=menuBar()->addMenu(tr("Help"));
     const auto showHelp=[this](const QString& resource,const QString& title) {
         QDialog dialog(this);dialog.setWindowTitle(title);dialog.resize(780,600);
@@ -76,10 +87,15 @@ MainWindow::MainWindow(application::service::GUIRecoveryService* service, QWidge
     help->addAction(tr("How to recover files…"),this,[showHelp,this]{showHelp(":/help/USER_GUIDE.md",tr("RecoverySuite guide"));});
     help->addAction(tr("Third-party notices…"),this,[showHelp,this]{showHelp(":/help/THIRD_PARTY_NOTICES.md",tr("Runtime notices"));});
     auto* central = new QWidget(this); auto* layout = new QVBoxLayout(central);
+    layout->setContentsMargins(18, 14, 18, 10); layout->setSpacing(12);
+    buildHeader(central, layout);
     auto* actions = new QHBoxLayout;
     chooseImage_ = new QPushButton(tr("Drives"), central); chooseImage_->setObjectName("chooseImage");
     settings_ = new QPushButton(tr("Scan options"), central); settings_->setObjectName("recoverySettings");
     cancel_ = new QPushButton(tr("Cancel"), central); cancel_->setObjectName("cancelImageRecovery");
+    chooseImage_->setIcon(style()->standardIcon(QStyle::SP_DriveHDIcon));
+    settings_->setIcon(style()->standardIcon(QStyle::SP_FileDialogDetailedView));
+    cancel_->setIcon(style()->standardIcon(QStyle::SP_BrowserStop)); cancel_->setProperty("role", "danger");
     actions->addWidget(chooseImage_); actions->addWidget(settings_); actions->addStretch(); actions->addWidget(cancel_);
     layout->addLayout(actions);
     pages_ = new QStackedWidget(central);
@@ -88,7 +104,8 @@ MainWindow::MainWindow(application::service::GUIRecoveryService* service, QWidge
     progress_ = new widgets::OperationProgressWidget(pages_);
     results_ = new widgets::RecoveryResultsWidget(pages_);
     pages_->addWidget(source_); pages_->addWidget(configuration_); pages_->addWidget(progress_); pages_->addWidget(results_);
-    layout->addWidget(pages_); setCentralWidget(central);
+    layout->addWidget(pages_, 1); setCentralWidget(central);
+    connect(pages_, &QStackedWidget::currentChanged, this, [this] { updateSteps(); });
     status_ = new QLabel(tr("Choose the drive that contained your missing files"), this); status_->setTextFormat(Qt::PlainText);
     statusBar()->addWidget(status_, 1);
     connect(chooseImage_, &QPushButton::clicked, this, &MainWindow::showSources);
@@ -143,6 +160,39 @@ void MainWindow::updateControls() {
     chooseImage_->setEnabled(!running_); settings_->setEnabled(!running_ && !operation_.targetDevicePath.empty());
     source_->setEnabled(!running_); configuration_->setEnabled(!running_); results_->setEnabled(!running_);
     cancel_->setEnabled(running_ && !closeWhenFinished_);
+    updateSteps();
+}
+void MainWindow::buildHeader(QWidget* central, QVBoxLayout* layout) {
+    auto* header = new QHBoxLayout; header->setSpacing(10);
+    auto* mark = new QLabel(QStringLiteral("R"), central); mark->setObjectName("brandMark");
+    auto* brand = new QLabel(tr("RecoverySuite"), central); brand->setObjectName("brand");
+    auto* badge = new QLabel(tr("READ-ONLY SOURCE"), central); badge->setObjectName("readOnlyBadge");
+    badge->setToolTip(tr("RecoverySuite never writes to the drive you are recovering from."));
+    header->addWidget(mark); header->addWidget(brand); header->addSpacing(8); header->addWidget(badge); header->addStretch();
+    layout->addLayout(header);
+    auto* bar = new QFrame(central); bar->setObjectName("stepBar");
+    auto* steps = new QHBoxLayout(bar); steps->setContentsMargins(10, 8, 10, 8); steps->setSpacing(6);
+    const QStringList names{tr("1  Choose drive"), tr("2  Search"), tr("3  Review files"), tr("4  Recover")};
+    for (int i = 0; i < 4; ++i) {
+        if (i) { auto* arrow = new QLabel(QStringLiteral("›"), bar); arrow->setProperty("role", "stepArrow"); steps->addWidget(arrow); }
+        steps_[size_t(i)] = new QLabel(names[i], bar); steps_[size_t(i)]->setObjectName(QStringLiteral("step%1").arg(i + 1));
+        steps_[size_t(i)]->setProperty("step", "todo"); steps->addWidget(steps_[size_t(i)]);
+    }
+    steps->addStretch(); layout->addWidget(bar);
+}
+void MainWindow::updateSteps() {
+    if (!steps_[0] || !pages_) return;
+    const bool recovering = operation_.operationType == "disk_recovery";
+    int current = 0;
+    if (pages_->currentWidget() == configuration_) current = 1;
+    else if (pages_->currentWidget() == progress_) current = recovering ? 3 : 1;
+    else if (pages_->currentWidget() == results_) current = recovering ? 3 : 2;
+    for (int i = 0; i < 4; ++i) {
+        const char* state = i < current ? "done" : i == current ? "active" : "todo";
+        auto* label = steps_[size_t(i)];
+        if (label->property("step").toString() == QLatin1String(state)) continue;
+        label->setProperty("step", state); label->style()->unpolish(label); label->style()->polish(label);
+    }
 }
 void MainWindow::onSourceSelected(const QString& path) {
     if (running_) return;

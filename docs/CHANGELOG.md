@@ -1,3 +1,20 @@
+# 2026-12-18 — Standard NTFS volumes, PDF trailers, end-to-end self-test and refreshed interface
+
+Accept NTFS MFT record flags 0x4/0x8 used by $Secure and $Extend system files on every mkntfs- and
+Windows-formatted volume; previously the whole MFT was rejected. Checked and deleted NTFS modes map
+$Boot at LCN 0 through a strict single-run parser and skip the by-design sparse $BadClus:$Bad stream.
+Carved PDFs keep the optional CR/LF after "%%EOF".
+
+Added scripts/selftest_e2e.sh: throwaway FAT32/exFAT/NTFS/ext4 images, a wiped-MBR lost partition and
+raw JPEG/PDF signatures are populated, partly deleted, recovered through read-only loop devices and
+compared by SHA-256, with mounted-source, no-overwrite and invalid-selection checks. It runs in the
+Release Linux CI job and must only be run on disposable machines.
+
+Refreshed the GUI: Fusion-based light/dark theme (View → Appearance, follows the system by default),
+header with a read-only badge, a four-step progress bar (drive, search, review, recover), drive icons,
+primary-action buttons, readable operation names and no hard-coded per-widget colors. Workflow,
+object names and recovery behavior are unchanged.
+
 # 2026-10-31 — NTFS tree/checking and deleted candidates
 
 Added NTFS directory paths with sequence/depth/cycle checks, checked allocation/index recovery,
