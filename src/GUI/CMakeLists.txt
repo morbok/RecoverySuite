@@ -90,3 +90,15 @@ qt_add_resources(RecoverySuite_GUI recovery_help
     BASE "${CMAKE_SOURCE_DIR}/docs"
     FILES "${CMAKE_SOURCE_DIR}/docs/USER_GUIDE.md" "${CMAKE_SOURCE_DIR}/docs/THIRD_PARTY_NOTICES.md"
 )
+
+# Interface translations, embedded at :/i18n/RecoverySuite_<locale>.qm.
+# Skipped (English only) when Qt Linguist tools are not installed.
+find_package(Qt6 QUIET COMPONENTS LinguistTools)
+if(Qt6LinguistTools_FOUND)
+    qt_add_translations(RecoverySuite_GUI_Exe
+        TS_FILES "${CMAKE_SOURCE_DIR}/translations/RecoverySuite_tr_TR.ts"
+        RESOURCE_PREFIX "/i18n"
+        LUPDATE_OPTIONS -no-obsolete)
+else()
+    message(STATUS "Qt LinguistTools not found: building the GUI without translations")
+endif()

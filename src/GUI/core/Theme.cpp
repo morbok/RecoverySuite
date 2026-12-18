@@ -104,7 +104,7 @@ QTreeWidget, QListWidget {
 }
 QTreeWidget::item, QListWidget::item { padding: 7px 6px; }
 QTreeWidget::item:hover, QListWidget::item:hover { background: @alternate; }
-QTreeWidget::item:selected, QListWidget::item:selected { background: @accent; color: @accentText; }
+QTreeView, QListView { selection-background-color: @accent; selection-color: @accentText; show-decoration-selected: 1; }
 QHeaderView { background: transparent; }
 QHeaderView::section {
     background: @surface; color: @muted; border: none; border-bottom: 1px solid @border;

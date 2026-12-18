@@ -15,6 +15,11 @@ header with a read-only badge, a four-step progress bar (drive, search, review, 
 primary-action buttons, readable operation names and no hard-coded per-widget colors. Workflow,
 object names and recovery behavior are unchanged.
 
+Added a Turkish interface translation (translations/RecoverySuite_tr_TR.ts, embedded when Qt Linguist
+tools are available) and View → Language (Match system / English / Türkçe, applied on restart).
+Sizes are shown as kB/MB/GB with exact bytes in tooltips. Messages produced by the recovery engine
+itself remain English.
+
 # 2026-10-31 — NTFS tree/checking and deleted candidates
 
 Added NTFS directory paths with sequence/depth/cycle checks, checked allocation/index recovery,

@@ -27,7 +27,7 @@ done
 if [[ "${1:-}" == fuzz ]]; then
     command -v clang++ >/dev/null || packages+=(clang)
 else
-    packages+=(exfatprogs udisks2 dmsetup dosfstools mtools exfat-fuse ntfs-3g fdisk)
+    packages+=(qt6-tools-dev qt6-l10n-tools exfatprogs udisks2 dmsetup dosfstools mtools exfat-fuse ntfs-3g fdisk)
 fi
 sudo apt-get "${options[@]}" update
 sudo apt-get "${options[@]}" install --no-install-recommends -y "${packages[@]}"

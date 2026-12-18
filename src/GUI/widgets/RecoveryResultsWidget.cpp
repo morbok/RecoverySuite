@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QLocale>
 #include <QMap>
 #include <QPixmap>
 #include <QPlainTextEdit>
@@ -72,7 +73,7 @@ RecoveryResultsWidget::RecoveryResultsWidget(QWidget *parent)
   candidates_ = new QTreeWidget(this);
   candidates_->setObjectName("scanCandidates");
   candidates_->setHeaderLabels(
-      {tr("Filename"), tr("Location"), tr("Bytes"), tr("Confidence")});
+      {tr("Filename"), tr("Location"), tr("Size"), tr("Confidence")});
   candidates_->setRootIsDecorated(false);
   candidates_->setAlternatingRowColors(true);
   candidates_->header()->setStretchLastSection(true);
@@ -354,7 +355,9 @@ void RecoveryResultsWidget::setRecoveryResult(
           1, signature
                  ? tr("Deep scan")
                  : tr("Volume %1 / %2").arg(volumes.value(first)).arg(folder));
-      row->setText(2, QString::number(item.sizeBytes));
+      row->setText(2, QLocale().formattedDataSize(qint64(item.sizeBytes), 1, QLocale::DataSizeSIFormat));
+      row->setToolTip(2, tr("%1 bytes").arg(item.sizeBytes));
+      row->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
       row->setText(3, signature ? tr("Signature match — unverified")
                       : path.contains("/Deleted/")
                           ? tr("Deleted candidate — uncertain")

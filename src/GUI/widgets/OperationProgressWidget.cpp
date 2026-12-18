@@ -6,6 +6,7 @@
 #include <QTimer>
 #include <QString>
 #include <QHash>
+#include <QLocale>
 
 namespace recoverysuite {
 namespace gui {
@@ -47,7 +48,7 @@ void OperationProgressWidget::setupUI() {
     progressLayout_->setSpacing(10);
 
     // Operation name label
-    operationLabel_ = new QLabel("No operation running", this);
+    operationLabel_ = new QLabel(tr("No operation running"), this);
     operationLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     operationLabel_->setProperty("role", "subheading");
     progressLayout_->addWidget(operationLabel_);
@@ -62,7 +63,7 @@ void OperationProgressWidget::setupUI() {
     progressLayout_->addWidget(progressBar_);
 
     // Status label
-    statusLabel_ = new QLabel("Ready", this);
+    statusLabel_ = new QLabel(tr("Ready"), this);
     statusLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     statusLabel_->setProperty("role", "notice");
     progressLayout_->addWidget(statusLabel_);
@@ -75,32 +76,32 @@ void OperationProgressWidget::setupUI() {
     progressLayout_->addWidget(detailsLabel_);
 
     // Additional labels for detailed information
-    processedBytesLabel_ = new QLabel("Processed: 0 bytes", this);
+    processedBytesLabel_ = new QLabel(tr("Processed: 0 bytes"), this);
     processedBytesLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     processedBytesLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(processedBytesLabel_);
 
-    totalBytesLabel_ = new QLabel("Total: unknown", this);
+    totalBytesLabel_ = new QLabel(tr("Total: unknown"), this);
     totalBytesLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     totalBytesLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(totalBytesLabel_);
 
-    elapsedTimeLabel_ = new QLabel("Elapsed: 0s", this);
+    elapsedTimeLabel_ = new QLabel(tr("Elapsed: 0s"), this);
     elapsedTimeLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     elapsedTimeLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(elapsedTimeLabel_);
 
-    recoveredItemsLabel_ = new QLabel("Recovered: 0 items", this);
+    recoveredItemsLabel_ = new QLabel(tr("Recovered: 0 items"), this);
     recoveredItemsLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     recoveredItemsLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(recoveredItemsLabel_);
 
-    failedItemsLabel_ = new QLabel("Failed: 0 items", this);
+    failedItemsLabel_ = new QLabel(tr("Failed: 0 items"), this);
     failedItemsLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     failedItemsLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(failedItemsLabel_);
 
-    cancellableLabel_ = new QLabel("Cancellable: No", this);
+    cancellableLabel_ = new QLabel(tr("Cancellable: No"), this);
     cancellableLabel_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     cancellableLabel_->setProperty("role", "hint");
     progressLayout_->addWidget(cancellableLabel_);
@@ -126,12 +127,12 @@ void OperationProgressWidget::updateProgress(const QString& operationName, int p
     statusLabel_->setText(statusText);
 
     // Reset detailed labels to default values
-    processedBytesLabel_->setText("Processed: 0 bytes");
-    totalBytesLabel_->setText("Total: unknown");
-    elapsedTimeLabel_->setText("Elapsed: 0s");
-    recoveredItemsLabel_->setText("Recovered: 0 items");
-    failedItemsLabel_->setText("Failed: 0 items");
-    cancellableLabel_->setText("Cancellable: No");
+    processedBytesLabel_->setText(tr("Processed: 0 bytes"));
+    totalBytesLabel_->setText(tr("Total: unknown"));
+    elapsedTimeLabel_->setText(tr("Elapsed: 0s"));
+    recoveredItemsLabel_->setText(tr("Recovered: 0 items"));
+    failedItemsLabel_->setText(tr("Failed: 0 items"));
+    cancellableLabel_->setText(tr("Cancellable: No"));
 }
 
 void OperationProgressWidget::updateProgress(const QString& operationName,
@@ -154,31 +155,31 @@ void OperationProgressWidget::updateProgress(const QString& operationName,
     statusLabel_->setText(statusText);
 
     // Update detailed labels
-    processedBytesLabel_->setText(totalBytes > 0 ? QString("Processed: %1 bytes").arg(processedBytes) : QString("Processed: not reported"));
+    processedBytesLabel_->setText(totalBytes > 0 ? tr("Processed: %1").arg(QLocale().formattedDataSize(qint64(processedBytes), 1, QLocale::DataSizeSIFormat)) : tr("Processed: not reported"));
     if (totalBytes > 0) {
-        totalBytesLabel_->setText(QString("Total: %1 bytes").arg(totalBytes));
+        totalBytesLabel_->setText(tr("Total: %1").arg(QLocale().formattedDataSize(qint64(totalBytes), 1, QLocale::DataSizeSIFormat)));
     } else {
-        totalBytesLabel_->setText("Total: unknown");
+        totalBytesLabel_->setText(tr("Total: unknown"));
     }
-    elapsedTimeLabel_->setText(QString("Elapsed: %1s").arg(elapsedSeconds));
-    recoveredItemsLabel_->setText(QString("Recovered: %1 items").arg(recoveredItemsCount));
-    failedItemsLabel_->setText(QString("Failed: %1 items").arg(failedItemsCount));
-    cancellableLabel_->setText(QString("Cancellable: %1").arg(isCancellable ? "Yes" : "No"));
+    elapsedTimeLabel_->setText(tr("Elapsed: %1 s").arg(elapsedSeconds));
+    recoveredItemsLabel_->setText(tr("Found or recovered: %1 items").arg(recoveredItemsCount));
+    failedItemsLabel_->setText(tr("Failed: %1 items").arg(failedItemsCount));
+    cancellableLabel_->setText(isCancellable ? tr("Can be cancelled: yes") : tr("Can be cancelled: no"));
 }
 
 void OperationProgressWidget::resetProgress() {
-    operationLabel_->setText("No operation running");
+    operationLabel_->setText(tr("No operation running"));
     progressBar_->setRange(0, 100);
     progressBar_->setValue(0);
-    statusLabel_->setText("Ready");
+    statusLabel_->setText(tr("Ready"));
     detailsLabel_->clear();
     // Reset detailed labels
-    processedBytesLabel_->setText("Processed: 0 bytes");
-    totalBytesLabel_->setText("Total: unknown");
-    elapsedTimeLabel_->setText("Elapsed: 0s");
-    recoveredItemsLabel_->setText("Recovered: 0 items");
-    failedItemsLabel_->setText("Failed: 0 items");
-    cancellableLabel_->setText("Cancellable: No");
+    processedBytesLabel_->setText(tr("Processed: 0 bytes"));
+    totalBytesLabel_->setText(tr("Total: unknown"));
+    elapsedTimeLabel_->setText(tr("Elapsed: 0s"));
+    recoveredItemsLabel_->setText(tr("Recovered: 0 items"));
+    failedItemsLabel_->setText(tr("Failed: 0 items"));
+    cancellableLabel_->setText(tr("Cancellable: No"));
 }
 
 } // namespace widgets
