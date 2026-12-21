@@ -22,7 +22,8 @@ APP=io.github.morbok.RecoverySuite
 FAMILY="$ID ${ID_LIKE:-}"
 echo "== $PRETTY_NAME ($KIND)"
 
-# Distribution prerequisites. The flatpak/apt lines are the ones the README shows.
+if [ "${STAGE:-root}" = root ]; then
+# Distribution prerequisites (root). The flatpak/apt lines are the ones the README shows.
 case "$FAMILY" in
     *ubuntu*|*debian*)
         export DEBIAN_FRONTEND=noninteractive
@@ -44,29 +45,39 @@ case "$FAMILY" in
         ;;
 esac
 
-WORK=/root/rs-install-test
+if [ "$KIND" = deb ]; then
+    # --- README commands (the user's sudo part) -------------------------------
+    mkdir -p /tmp/deb && cd /tmp/deb
+    case "$SOURCE" in http*://*) curl -fLO "$SOURCE" ;; *) cp "$SOURCE" . ;; esac
+    apt-get install -y ./RecoverySuite-Ubuntu-amd64.deb
+    # --------------------------------------------------------------------------
+fi
+# Everything else runs as an ordinary desktop user, as on a real machine.
+id tester >/dev/null 2>&1 || useradd -m tester
+runuser -u tester -- env -i PATH="$PATH" HOME=/home/tester USER=tester CI=true STAGE=user \
+    bash "$0" "$KIND" "$SOURCE"
+if [ -n "$SHOT" ] && [ -f /home/tester/rs-install-test/screen.png ]; then
+    cp /home/tester/rs-install-test/screen.png "$SHOT"
+    echo "Screenshot: $SHOT"
+fi
+echo "== PASS: $PRETTY_NAME $KIND install, synthetic recovery and X11 window"
+exit 0
+fi
+
+# ---------------------------------------------------------------- user stage
+WORK=$HOME/rs-install-test
 rm -rf "$WORK" && mkdir -p "$WORK" && cd "$WORK"
-fetch() {  # file path or URL -> ./name
-    case "$1" in
-        http*://*) curl -fLO "$1" ;;
-        *) cp "$1" . ;;
-    esac
-}
 
 if [ "$KIND" = flatpak ]; then
     # --- README commands -----------------------------------------------------
     flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-    fetch "$SOURCE"
+    case "$SOURCE" in http*://*) curl -fLO "$SOURCE" ;; *) cp "$SOURCE" . ;; esac
     flatpak install --user -y ./RecoverySuite-x86_64.flatpak
     # --------------------------------------------------------------------------
     flatpak info --user "$APP"
     CLI=(flatpak run --user --command=RecoverySuite_CLI "$APP")
     GUI=(flatpak run --user "$APP")
 else
-    # --- README commands -----------------------------------------------------
-    fetch "$SOURCE"
-    apt-get install -y ./RecoverySuite-Ubuntu-amd64.deb
-    # --------------------------------------------------------------------------
     CLI=(/usr/bin/RecoverySuite_CLI)
     GUI=(/usr/bin/RecoverySuite_GUI)
 fi
@@ -93,7 +104,7 @@ print('Installed CLI recovered synthetic FAT/NTFS files exactly')
 PY
 
 # Real X11 display (Xvfb): the window must stay open and draw.
-export XDG_RUNTIME_DIR=/tmp/xdg-runtime && mkdir -p -m 0700 "$XDG_RUNTIME_DIR"
+export XDG_RUNTIME_DIR=/tmp/xdg-runtime-$USER && mkdir -p -m 0700 "$XDG_RUNTIME_DIR"
 Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
 XVFB=$!
 export DISPLAY=:99
@@ -107,11 +118,8 @@ if ! kill -0 "$APP_PID" 2>/dev/null; then
     cat "$WORK/gui.log" >&2
     exit 1
 fi
-if [ -n "$SHOT" ]; then
-    if command -v magick >/dev/null; then IM=magick; else IM=convert; fi
-    xwd -root -silent | "$IM" xwd:- "$SHOT"
-    echo "Screenshot: $SHOT"
-fi
+if command -v magick >/dev/null; then IM=magick; else IM=convert; fi
+xwd -root -silent | "$IM" xwd:- "$WORK/screen.png"
 kill "$APP_PID" 2>/dev/null || true
 kill "$XVFB" 2>/dev/null || true
-echo "== PASS: $PRETTY_NAME $KIND install, synthetic recovery and X11 window"
+echo "User stage passed"
