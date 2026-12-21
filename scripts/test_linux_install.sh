@@ -52,8 +52,10 @@ if [ "$KIND" = deb ]; then
     apt-get install -y ./RecoverySuite-Ubuntu-amd64.deb
     # --------------------------------------------------------------------------
 fi
-# A desktop always runs the system D-Bus; Flatpak's installer talks to it.
-if command -v dbus-daemon >/dev/null && [ ! -S /run/dbus/system_bus_socket ]; then
+# Desktops always run the system D-Bus. Ubuntu 24.04's Flatpak needs it to install a
+# bundle; newer Flatpak (Fedora/Arch) would instead query desktop-only services on it.
+if [ "$KIND" = flatpak ] && [[ "$FAMILY" == *ubuntu* || "$FAMILY" == *debian* ]] \
+    && command -v dbus-daemon >/dev/null && [ ! -S /run/dbus/system_bus_socket ]; then
     mkdir -p /run/dbus
     dbus-uuidgen --ensure 2>/dev/null || true
     dbus-daemon --system --fork
