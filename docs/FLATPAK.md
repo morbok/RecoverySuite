@@ -6,31 +6,25 @@ can install it when Flatpak and a compatible x86_64 system are available.
 
 ## Install
 
-Download **RecoverySuite-Flatpak-x86_64** from a successful
-[Linux Flatpak workflow run](https://github.com/morbok/RecoverySuite/actions/workflows/flatpak.yml)
-and extract the ZIP. Open a terminal in the extracted folder:
-
-```sh
-flatpak install --user ./RecoverySuite-x86_64.flatpak
-```
-
-Flatpak offers to install the matching KDE runtime from Flathub if it is missing.
-This first download can be large. If Flathub has not been configured, add it once:
+Install Flatpak if needed: Ubuntu/Debian `sudo apt install flatpak`; CachyOS/Arch
+`sudo pacman -S --needed flatpak`; Fedora already includes it. Then:
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-```
-
-Open **RecoverySuite** from your application menu, or run:
-
-```sh
+curl -fLO https://github.com/morbok/RecoverySuite/releases/latest/download/RecoverySuite-x86_64.flatpak
+flatpak install --user -y ./RecoverySuite-x86_64.flatpak
 flatpak run io.github.morbok.RecoverySuite
 ```
 
-Flatpak itself can be installed on CachyOS/Arch with `sudo pacman -S flatpak`.
-The application is not currently listed on Flathub. This is a manually installed
-development bundle; updates require installing a newer verified bundle. The shared
-KDE runtime can be updated normally with `flatpak update`.
+The first install also downloads the matching KDE runtime from Flathub (large, once).
+After installing Flatpak for the first time, log out and back in so the application
+menu shows Flatpak apps; `flatpak run` works immediately.
+
+If it does not start, run `flatpak run io.github.morbok.RecoverySuite` in a terminal
+and include the printed error when reporting the problem.
+
+The application is not currently listed on Flathub. Updates: download and install the
+newer `.flatpak` the same way. The shared KDE runtime updates with `flatpak update`.
 
 ## Source disks and permissions
 
@@ -50,10 +44,11 @@ permissions or run Flatpak as root to bypass a rejected source.
 
 ## Verification and removal
 
-`manifest.json` identifies the source revision and CI run. Verify the file with:
+Verify the download with the release checksum list:
 
 ```sh
-sha256sum -c RecoverySuite-x86_64.flatpak.sha256
+curl -fLO https://github.com/morbok/RecoverySuite/releases/latest/download/SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 Remove the application with `flatpak uninstall --user io.github.morbok.RecoverySuite`.

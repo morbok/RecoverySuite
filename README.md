@@ -3,7 +3,7 @@
 <h1>RecoverySuite</h1>
 
 [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge)](#windows)
-[![Linux](https://img.shields.io/badge/Linux-Flatpak-4A86CF?style=for-the-badge)](#linux)
+[![Linux](https://img.shields.io/badge/Linux-Ubuntu%20%7C%20Fedora%20%7C%20Arch-4A86CF?style=for-the-badge)](#linux)
 [![MIT License](https://img.shields.io/badge/License-MIT-16A085?style=for-the-badge)](LICENSE)
 [![Prototype](https://img.shields.io/badge/Status-Prototype-D49A36?style=for-the-badge)](#supported-recovery)
 
@@ -17,25 +17,51 @@ Documents, videos, archives, photos, code, and other files — on Windows and Li
 
 ## Download & install
 
-**[⬇ Linux Flatpak](https://github.com/morbok/RecoverySuite/actions/workflows/flatpak.yml)** · **[⬇ Windows package](https://github.com/morbok/RecoverySuite/actions/runs/42355941877/artifacts/13567617573)**
+**[⬇ Windows (ZIP)](https://github.com/morbok/RecoverySuite/releases/latest/download/RecoverySuite-Windows-x64.zip)** · **[⬇ Ubuntu (DEB)](https://github.com/morbok/RecoverySuite/releases/latest/download/RecoverySuite-Ubuntu-amd64.deb)** · **[⬇ Linux Flatpak](https://github.com/morbok/RecoverySuite/releases/latest/download/RecoverySuite-x86_64.flatpak)** · [All files and checksums](https://github.com/morbok/RecoverySuite/releases/latest)
 
-Choose your operating system below. GitHub may ask you to sign in for build downloads.
+Direct downloads; no GitHub account needed. Every release is automatically installed and started in fresh Ubuntu, Fedora, Arch and CachyOS systems and on Windows.
 
 ### Windows
 
-Extract the Windows download → open **Windows/** → extract its ZIP → double-click **bin/RecoverySuite_GUI.exe**.
+1. Download **[RecoverySuite-Windows-x64.zip](https://github.com/morbok/RecoverySuite/releases/latest/download/RecoverySuite-Windows-x64.zip)** and extract it (right-click → **Extract All**).
+2. Install the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) if you have not already (most PCs have it).
+3. Open the extracted folder → **bin** → double-click **RecoverySuite_GUI.exe**.
 
-If a runtime is missing, install [Microsoft Visual C++ x64](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+The app is not code-signed yet, so Windows SmartScreen may warn you: choose **More info → Run anyway**.
 
-### Linux — Flatpak (CachyOS / Arch / Fedora / Ubuntu)
+### Linux
 
-Download **RecoverySuite-Flatpak-x86_64** from a successful [Linux Flatpak build](https://github.com/morbok/RecoverySuite/actions/workflows/flatpak.yml), extract the ZIP, then run this in that folder:
+Open a terminal and run the lines for your system.
+
+**Ubuntu 24.04 or newer (also Linux Mint 22)**
 
 ```sh
-flatpak install --user ./RecoverySuite-x86_64.flatpak
+curl -fLO https://github.com/morbok/RecoverySuite/releases/latest/download/RecoverySuite-Ubuntu-amd64.deb
+sudo apt install ./RecoverySuite-Ubuntu-amd64.deb
 ```
 
-Open **RecoverySuite** from your application menu. [Installation details](docs/FLATPAK.md) cover the runtime download and source-disk authorization. This uses the shared KDE/Qt runtime; Ubuntu is not required.
+Open **RecoverySuite** from the application menu. Older Ubuntu/Debian versions: use the Flatpak steps below with `sudo apt install flatpak` first.
+
+**Fedora**
+
+```sh
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+curl -fLO https://github.com/morbok/RecoverySuite/releases/latest/download/RecoverySuite-x86_64.flatpak
+flatpak install --user -y ./RecoverySuite-x86_64.flatpak
+flatpak run io.github.morbok.RecoverySuite
+```
+
+**CachyOS, Arch Linux, Manjaro, EndeavourOS**
+
+```sh
+sudo pacman -S --needed flatpak
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+curl -fLO https://github.com/morbok/RecoverySuite/releases/latest/download/RecoverySuite-x86_64.flatpak
+flatpak install --user -y ./RecoverySuite-x86_64.flatpak
+flatpak run io.github.morbok.RecoverySuite
+```
+
+The first Flatpak install also downloads the shared KDE/Qt runtime (a few hundred MB, once). If Flatpak was just installed, **log out and back in once** so RecoverySuite appears in the application menu; `flatpak run io.github.morbok.RecoverySuite` works right away. More details: [Linux Flatpak guide](docs/FLATPAK.md).
 
 ### macOS
 
@@ -44,12 +70,11 @@ Not supported yet; there is no macOS installer.
 <details>
 <summary>Other downloads, checksums and build status</summary>
 
-- **Ubuntu alternative:** install the DEB inside **Linux/** with `sudo apt install ./Linux/RecoverySuite-*.deb`.
-- **Linux archive:** extract the TAR.GZ inside **Linux/** and open `usr/bin/RecoverySuite_GUI`. Requires Ubuntu 24.04's Qt6 Core/Gui/Widgets/DBus and libudev runtime libraries; desktop authorization uses UDisks2/polkit.
-- **Verify packages:** use the included `SHA256SUMS` and `manifest.json`.
-- **Download expired?** Open a successful [Build and test run](https://github.com/morbok/RecoverySuite/actions/workflows/build.yml), scroll to **Artifacts**, and download **RecoverySuite-prototype**.
+- **Linux archive:** [RecoverySuite-Linux-x86_64.tar.gz](https://github.com/morbok/RecoverySuite/releases/latest/download/RecoverySuite-Linux-x86_64.tar.gz). Extract it and open `usr/bin/RecoverySuite_GUI`; needs Ubuntu 24.04-compatible Qt 6 and libudev libraries.
+- **Verify downloads:** `sha256sum -c SHA256SUMS --ignore-missing` with [SHA256SUMS](https://github.com/morbok/RecoverySuite/releases/latest/download/SHA256SUMS).
+- **Latest development builds** (GitHub sign-in needed): the **Artifacts** section of a successful [Build and test run](https://github.com/morbok/RecoverySuite/actions/workflows/build.yml).
 - **Code → Download ZIP** contains source code, not the ready-to-run app.
-- This is an unsigned development prototype. The linked package passed [Windows/Linux validation](https://github.com/morbok/RecoverySuite/actions/runs/42355941877); physical failing-drive qualification remains pending.
+- This is an unsigned development prototype; physical failing-drive qualification remains pending.
 
 </details>
 
@@ -146,7 +171,6 @@ Synthetic CI success does not establish physical-hardware qualification. See [re
 | `scripts/` | CI packaging, disposable-device fixtures and credential checks |
 | `cmake/`, `packaging/` | Build packaging and desktop assets |
 | `docs/` | [Documentation index](docs/README.md), user guide, scope and development records |
-| `docs/archive/` | Historical milestone notes; not current instructions |
 | `.github/`, `.githooks/` | CI workflows and opt-in contributor commit protection |
 
 ## Privacy, security and license

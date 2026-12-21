@@ -1,0 +1,107 @@
+name: Release
+# Publishes stable download links (no GitHub sign-in, no nested ZIPs):
+#   https://github.com/<owner>/<repo>/releases/latest/download/<file>
+# Start it by pushing a tag such as v1.0.0-dev.1, or with "Run workflow" and a tag name.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to create on the selected commit (for example v1.0.0-dev.1)
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+  flatpak:
+    uses: ./.github/workflows/flatpak.yml
+
+  publish:
+    needs: [build, flatpak]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RecoverySuite-Linux-development
+          path: in/linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: RecoverySuite-Windows-development
+          path: in/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: RecoverySuite-Flatpak-x86_64
+          path: in/flatpak
+      - name: Stable file names and checksums
+        run: |
+          set -euo pipefail
+          mkdir out
+          cp in/flatpak/RecoverySuite-x86_64.flatpak out/
+          cp in/windows/RecoverySuite-*.zip out/RecoverySuite-Windows-x64.zip
+          cp in/linux/RecoverySuite-*-Linux-*.deb out/RecoverySuite-Ubuntu-amd64.deb
+          cp in/linux/RecoverySuite-*-Linux-*.tar.gz out/RecoverySuite-Linux-x86_64.tar.gz
+          (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+      - name: Create or update the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<EOF
+          Unsigned development prototype built from ${GITHUB_SHA}. Every file below passed the
+          automated Windows/Linux checks in [this run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}).
+          Physical failing-drive qualification is still pending. Installation steps are in the README.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "RecoverySuite $TAG" --notes-file notes.md --latest
+          fi
+
+  verify-linux:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: flatpak, image: 'ubuntu:24.04', file: RecoverySuite-x86_64.flatpak }
+          - { kind: flatpak, image: 'fedora:latest', file: RecoverySuite-x86_64.flatpak }
+          - { kind: flatpak, image: 'archlinux:latest', file: RecoverySuite-x86_64.flatpak }
+          - { kind: flatpak, image: 'cachyos/cachyos:latest', file: RecoverySuite-x86_64.flatpak }
+          - { kind: deb, image: 'ubuntu:24.04', file: RecoverySuite-Ubuntu-amd64.deb }
+    steps:
+      - uses: actions/checkout@v4
+      - name: README commands against the published download link
+        run: |
+          URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG}/${{ matrix.file }}"
+          docker run --rm --privileged -e CI=true -v "$PWD:/src:ro" \
+            ${{ matrix.image }} bash /src/scripts/test_linux_install.sh ${{ matrix.kind }} "$URL"
+
+  verify-windows:
+    needs: publish
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download the published ZIP, extract, recover and start the GUI
+        shell: pwsh
+        run: |
+          $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/RecoverySuite-Windows-x64.zip"
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\rs.zip"
+          Expand-Archive "$env:RUNNER_TEMP\rs.zip" "$env:RUNNER_TEMP\rs"
+          $cli = Get-ChildItem "$env:RUNNER_TEMP\rs" -Filter RecoverySuite_CLI.exe -Recurse | Select-Object -First 1
+          python scripts/package_smoke.py $cli.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Published Windows package failed' }

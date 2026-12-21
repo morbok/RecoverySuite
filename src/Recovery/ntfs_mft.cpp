@@ -28,7 +28,7 @@ std::vector<uint8_t> decodeRecord(Bytes raw) {
     const auto usa=le(raw,4,2),words=le(raw,6,2),first=le(raw,20,2),used=le(raw,24,4);
     if(usa<42||usa%2||words!=raw.size()/kSequenceStride+1||usa+words*2>kSequenceStride-2||
        first<48||first%8||first<usa+words*2||first>used||used-first<4||used>raw.size()||
-       le(raw,28,4)!=raw.size()||(le(raw,22,2)&~uint64_t{3}))invalid("invalid FILE header or update sequence array");
+       le(raw,28,4)!=raw.size()||(le(raw,22,2)&~uint64_t{0xF}))invalid("invalid FILE header or update sequence array");
     const auto sequence=le(raw,usa,2);
     for(size_t i=1;i<words;++i)if(le(raw,i*kSequenceStride-2,2)!=sequence)invalid("torn FILE record (update sequence mismatch)");
     std::vector<uint8_t> decoded(raw.begin(),raw.end());
@@ -259,8 +259,31 @@ public:
             if(!(le(raw,22,2)&1)||le(raw,32,8))continue;
             std::set<std::pair<uint64_t,std::string>> streams;
             for(const auto& a:attributes(i))if(a.nonResident&&(i<16||a.type!=0x80||a.nameLength||protectLive))streams.emplace(a.type,attributeName(a));
-            for(const auto& [type,name]:streams){const auto d=data(attributes(i),type,name);allocated(d.stream,true);claim(d.stream);}
+            for(const auto& [type,name]:streams) {
+                // $BadClus:$Bad is a sparse stream spanning the whole volume by design.
+                if(i==8&&type==0x80&&name==std::string("$\0B\0a\0d\0",8))continue;
+                // $Boot always starts at LCN 0, which parseData rejects for ordinary files.
+                if(i==7&&type==0x80&&name.empty()){claim(bootStream());allocated(bootStream(),true);continue;}
+                const auto d=data(attributes(i),type,name);allocated(d.stream,true);claim(d.stream);
+            }
         }
+    }
+    // $Boot (record 7) maps the boot region, which starts at LCN 0. Accept exactly
+    // one run there, of at most 64 KiB, and nothing else.
+    Stream bootStream() {
+        const Attribute* found=nullptr;
+        for(const auto& a:attributes(7))if(a.type==0x80&&!a.nameLength){if(found||!a.nonResident)invalid("invalid $Boot DATA");found=&a;}
+        if(!found)invalid("missing $Boot DATA");
+        const auto a=found->bytes;size_t cursor=le(a,32,2);
+        if(cursor<64||cursor>=a.size()||le(a,16,8))invalid("invalid $Boot mapping pairs");
+        const auto code=a[cursor++];const size_t lengths=code&15,offsets=code>>4;
+        if(!lengths||lengths>8||offsets>8)invalid("invalid $Boot mapping pairs");
+        const auto runLength=le(a,cursor,lengths);cursor+=lengths;
+        const auto lcn=offsets?le(a,cursor,offsets):0;cursor+=offsets;
+        if(lcn||!runLength||runLength>clusters||runLength*clusterBytes>65536||cursor>=a.size()||a[cursor]!=0||
+           le(a,24,8)!=runLength-1||le(a,40,8)!=runLength*clusterBytes)invalid("invalid $Boot mapping pairs");
+        Stream stream;stream.runs.push_back({0,runLength});
+        stream.allocated=stream.logical=stream.initialized=runLength*clusterBytes;return stream;
     }
     void allocated(const Stream& stream,bool used) {
         for(const auto& run:stream.runs)for(uint64_t c=run.lcn;c<run.lcn+run.clusters;++c){if(++clusterChecks>64*1024*1024)invalid("allocation-check work limit");if((c&4095)==0)check();if(bit(volumeBitmap,c)!=used)invalid(used?"file references a free cluster":"deleted file cluster has been reallocated");}
