@@ -26,6 +26,13 @@ It listens on 127.0.0.1 only, requires a per-run token, checks the Host header, 
 runs one job at a time with an argument list (no shell) and refuses outputs inside the source. See
 docs/WEB_UI.md; tests/test_webui.py covers it with a stub CLI.
 
+Downloads now come from GitHub Releases with fixed file names (no sign-in, no nested ZIPs); the
+Release workflow publishes them and re-runs the README install commands against the published links.
+The README lists Ubuntu (DEB), Fedora and CachyOS/Arch (Flatpak) steps separately, including Flatpak
+and Flathub setup. scripts/test_linux_install.sh runs those commands in fresh Ubuntu, Fedora, Arch and
+CachyOS containers, recovers synthetic images and checks that the window opens on X11. Internal
+session notes, handoff files and the historical archive were removed from docs/.
+
 # 2026-10-31 — NTFS tree/checking and deleted candidates
 
 Added NTFS directory paths with sequence/depth/cycle checks, checked allocation/index recovery,
@@ -155,7 +162,7 @@ and the image suite passes ASan/UBSan locally. Windows export and legacy recover
 
 Completed the unfinished results view; repaired build/test registration and worker lifecycle;
 removed fabricated GUI recovery metrics; fixed boot-sector and partition parser validation;
-added assertion-enabled Debug/Release Linux CI. See SESSION_STATE.md for validation and limitations.
+added assertion-enabled Debug/Release Linux CI.
 
 # RecoverySuite Changelog
 
@@ -251,7 +258,6 @@ All notable changes to this project will be documented in this file.
   - Updated CMake to build Disk module and conditionally build Windows-specific Disk library
   - Basic unit tests for Disk module interface (including validation and error condition tests)
 ### Changed
-- Initial SESSION_STATE.md creation
 
 ## [0.0.1] - 2026-08-06
 ### Added

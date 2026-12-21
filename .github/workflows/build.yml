@@ -1,6 +1,7 @@
 name: Build and test
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
   push:
     branches: [main]
@@ -194,3 +195,25 @@ jobs:
           name: RecoverySuite-prototype
           path: prototype/
           if-no-files-found: error
+  ubuntu-deb-install:
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: RecoverySuite-Linux-development
+          path: pkg
+      - name: README install command in a clean Ubuntu 24.04 container
+        run: |
+          cp pkg/RecoverySuite-*-Linux-*.deb pkg/RecoverySuite-Ubuntu-amd64.deb
+          mkdir -p shots
+          docker run --rm -e CI=true -v "$PWD:/src:ro" -v "$PWD/pkg:/pkg:ro" -v "$PWD/shots:/shots" \
+            ubuntu:24.04 bash /src/scripts/test_linux_install.sh deb /pkg/RecoverySuite-Ubuntu-amd64.deb /shots/screen.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-screenshot-deb-ubuntu-24.04
+          path: shots/
+          if-no-files-found: ignore

@@ -1,6 +1,7 @@
 name: Linux Flatpak
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
   push:
     branches: [main]
@@ -57,3 +58,33 @@ jobs:
           name: RecoverySuite-Flatpak-x86_64
           path: flatpak-output/
           if-no-files-found: error
+  distro-install:
+    needs: flatpak
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:24.04', 'fedora:latest', 'archlinux:latest', 'cachyos/cachyos:latest']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: RecoverySuite-Flatpak-x86_64
+          path: pkg
+      - name: README install commands in a clean ${{ matrix.image }} container
+        run: |
+          mkdir -p shots
+          docker run --rm --privileged -e CI=true -v "$PWD:/src:ro" -v "$PWD/pkg:/pkg:ro" -v "$PWD/shots:/shots" \
+            ${{ matrix.image }} bash /src/scripts/test_linux_install.sh flatpak /pkg/RecoverySuite-x86_64.flatpak /shots/screen.png
+      - name: Name screenshot
+        if: always()
+        run: echo "SHOT=flatpak-$(echo '${{ matrix.image }}' | tr ':/' '--')" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-screenshot-${{ env.SHOT }}
+          path: shots/
+          if-no-files-found: ignore
