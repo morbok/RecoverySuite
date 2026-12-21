@@ -52,6 +52,12 @@ if [ "$KIND" = deb ]; then
     apt-get install -y ./RecoverySuite-Ubuntu-amd64.deb
     # --------------------------------------------------------------------------
 fi
+# A desktop always runs the system D-Bus; Flatpak's installer talks to it.
+if command -v dbus-daemon >/dev/null && [ ! -S /run/dbus/system_bus_socket ]; then
+    mkdir -p /run/dbus
+    dbus-uuidgen --ensure 2>/dev/null || true
+    dbus-daemon --system --fork
+fi
 # Everything else runs as an ordinary desktop user, as on a real machine.
 id tester >/dev/null 2>&1 || useradd -m tester
 runuser -u tester -- env -i PATH="$PATH" HOME=/home/tester USER=tester CI=true STAGE=user \
