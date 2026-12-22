@@ -112,8 +112,11 @@ private:
     return at - chunk->start < chunk->length ? chunk : nullptr;
   }
   Chunk *load(uint64_t start) {
+    // Stop where the next cached chunk begins, so nothing is read twice.
+    const auto next = chunks_.upper_bound(start);
+    const uint64_t end = next == chunks_.end() ? size_ : next->first;
     const size_t length =
-        static_cast<size_t>(std::min<uint64_t>(chunk_, size_ - start));
+        static_cast<size_t>(std::min<uint64_t>(chunk_, end - start));
     evict(length);
     auto chunk = std::make_unique<Chunk>();
     chunk->start = start;

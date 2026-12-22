@@ -102,8 +102,8 @@ SourceDiscoveryWidget::SourceDiscoveryWidget(QWidget* parent) : QWidget(parent) 
         const auto steps = tr(
             "1. In a terminal, list the disk and its partitions:\n"
             "   lsblk %1\n"
-            "2. Unmount every partition that has a mount point, for example:\n"
-            "   udisksctl unmount -b /dev/sdX1\n"
+            "2. For each partition in that list that has a mount point, run this, replacing PARTITION with its name:\n"
+            "   udisksctl unmount -b /dev/PARTITION\n"
             "3. Return to RecoverySuite and choose Use selected drive.\n\n"
             "Never format the source disk. The system disk cannot be scanned while in use.").arg(device);
 #endif
