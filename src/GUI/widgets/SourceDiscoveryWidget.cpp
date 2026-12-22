@@ -11,6 +11,7 @@
 #include <QGroupBox>
 #include <QTreeWidget>
 #include <QHeaderView>
+#include <QMessageBox>
 namespace recoverysuite::gui::widgets {
 SourceDiscoveryWidget::SourceDiscoveryWidget(QWidget* parent) : QWidget(parent) {
     auto* layout = new QVBoxLayout(this);
@@ -63,6 +64,51 @@ SourceDiscoveryWidget::SourceDiscoveryWidget(QWidget* parent) : QWidget(parent) 
     });
     auto* access = new QLabel(tr("Source access is read-only. Unmount its volumes on Linux or take the source disk offline on Windows first; system drives cannot be scanned while in use. Device permissions may be required. RecoverySuite never changes this state automatically."), this);
     access->setWordWrap(true); layout->addWidget(access);
+    auto* guide = new QPushButton(this); guide->setObjectName("offlineGuide");
+#ifdef _WIN32
+    guide->setText(tr("How do I take a disk offline?"));
+#else
+    guide->setText(tr("How do I unmount a disk?"));
+#endif
+    layout->addWidget(guide);
+    connect(guide, &QPushButton::clicked, this, [this] {
+        const auto* row = drives_->currentItem();
+        const auto path = row ? row->data(0, Qt::UserRole).toString() : QString();
+#ifdef _WIN32
+        // \\.\PhysicalDrive2 is "Disk 2" in Disk Management and diskpart.
+        const auto number = path.section("PhysicalDrive", 1);
+        const auto disk = number.isEmpty() ? tr("N") : number;
+        const auto title = tr("Take a disk offline");
+        const auto steps = tr(
+            "Disk Management\n"
+            "1. Press Win+X and choose Disk Management.\n"
+            "2. In the lower pane, find Disk %1. Check that its capacity matches the drive you want to recover.\n"
+            "3. Right-click the \"Disk %1\" box on the left (not a partition) and choose Offline.\n"
+            "4. Return to RecoverySuite and choose Use selected drive.\n\n"
+            "Command line (if Offline is not in the menu)\n"
+            "1. Open Terminal (Admin) from the Win+X menu.\n"
+            "2. Run: diskpart\n"
+            "3. Run: list disk\n"
+            "4. Run: select disk %1\n"
+            "5. Run: offline disk\n\n"
+            "When you have finished, choose Online in Disk Management (or run: online disk).\n\n"
+            "Never initialize or format the source disk, even if Windows asks. "
+            "The Windows system disk cannot be taken offline. "
+            "Windows usually cannot take USB flash drives and memory cards offline, so they cannot be scanned directly; "
+            "open a disk image of them instead.").arg(disk);
+#else
+        const auto device = path.isEmpty() ? QStringLiteral("/dev/sdX") : path;
+        const auto title = tr("Unmount a disk");
+        const auto steps = tr(
+            "1. In a terminal, list the disk and its partitions:\n"
+            "   lsblk %1\n"
+            "2. For each partition in that list that has a mount point, run this, replacing PARTITION with its name:\n"
+            "   udisksctl unmount -b /dev/PARTITION\n"
+            "3. Return to RecoverySuite and choose Use selected drive.\n\n"
+            "Never format the source disk. The system disk cannot be scanned while in use.").arg(device);
+#endif
+        QMessageBox::information(this, title, steps);
+    });
     auto* imageToggle = new QPushButton(tr("Open an existing disk image instead…"), this); imageToggle->setObjectName("imageSourceOptions"); layout->addWidget(imageToggle);
     auto* image = new QGroupBox(tr("Optional image source"), this); auto* imageLayout = new QVBoxLayout(image);
     auto* form = new QFormLayout;
