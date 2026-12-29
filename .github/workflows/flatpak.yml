@@ -57,3 +57,25 @@ jobs:
           name: RecoverySuite-Flatpak-x86_64
           path: flatpak-output/
           if-no-files-found: error
+
+  publish:
+    needs: flatpak
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RecoverySuite-Flatpak-x86_64
+          path: flatpak-output
+      - name: Publish rolling Linux download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view linux-latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create linux-latest -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title "Linux Flatpak (latest main build)" \
+              --notes "Unsigned development prototype, replaced by each successful main build. manifest.json names the source commit."
+          gh release upload linux-latest flatpak-output/* -R "$GITHUB_REPOSITORY" --clobber
