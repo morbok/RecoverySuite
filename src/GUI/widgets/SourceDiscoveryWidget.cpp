@@ -83,8 +83,12 @@ SourceDiscoveryWidget::SourceDiscoveryWidget(QWidget* parent) : QWidget(parent) 
 #ifdef _WIN32
         // \\.\PhysicalDrive2 is "Disk 2" in Disk Management and diskpart.
         const auto number = path.section("PhysicalDrive", 1);
-        const auto disk = number.isEmpty() ? tr("N") : number;
         const auto title = tr("Take a disk offline");
+        if (number.isEmpty()) {
+            QMessageBox::information(this, title, tr("Select your drive in the list first, then open this guide again so it can show the disk number. "
+                                                     "If no drive is listed, choose Refresh drives."));
+            return;
+        }
         const auto steps = tr(
             "Disk Management\n"
             "1. Press Win+X and choose Disk Management.\n"
@@ -101,7 +105,7 @@ SourceDiscoveryWidget::SourceDiscoveryWidget(QWidget* parent) : QWidget(parent) 
             "Never initialize or format the source disk, even if Windows asks. "
             "The Windows system disk cannot be taken offline. "
             "Windows usually cannot take USB flash drives and memory cards offline, so they cannot be scanned directly; "
-            "open a disk image of them instead.").arg(disk);
+            "open a disk image of them instead.").arg(number);
 #else
         const auto device = path.isEmpty() ? QStringLiteral("/dev/sdX") : path;
         const auto title = tr("Unmount a disk");

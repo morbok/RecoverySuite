@@ -8,6 +8,8 @@
 #include <QPushButton>
 #include <QLabel>
 #include <QCryptographicHash>
+#include <QMessageBox>
+#include <QTimer>
 #include <filesystem>
 #include <limits>
 #include "Disk/Access/disk_image_reader.h"
@@ -302,6 +304,22 @@ private slots:
 #endif
     }
 
+    void offlineGuideWithoutSelectionAsksForADrive() {
+#ifndef _WIN32
+        QSKIP("The disk number is only part of the Windows guide");
+#else
+        recoverysuite::gui::widgets::SourceDiscoveryWidget widget;
+        auto* guide = widget.findChild<QPushButton*>("offlineGuide"); QVERIFY(guide);
+        QString shown;
+        QTimer::singleShot(0, &widget, [&] {
+            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            if (box) { shown = box->text(); box->accept(); }
+        });
+        guide->click();
+        QVERIFY2(shown.contains("Select your drive"), qPrintable(shown));
+        QVERIFY(!shown.contains("Disk N"));
+#endif
+    }
 };
 QTEST_MAIN(TestImageRecovery)
 #include "test_image_recovery.moc"
