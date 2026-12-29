@@ -3,6 +3,33 @@
 #include <array>
 #include <limits>
 namespace recoverysuite::recovery {
+namespace {
+// Contiguous window over the unconsumed source bytes. Dropping bytes from the
+// front only moves an index, so skipping a candidate one byte at a time does
+// not shift the whole window (up to 16 MiB) each time.
+class PendingBytes {
+public:
+  using iterator = std::vector<uint8_t>::iterator;
+  iterator begin() { return data_.begin() + static_cast<std::ptrdiff_t>(head_); }
+  iterator end() { return data_.end(); }
+  size_t size() const { return data_.size() - head_; }
+  bool empty() const { return !size(); }
+  uint8_t operator[](size_t at) const { return data_[head_ + at]; }
+  void append(const uint8_t *first, const uint8_t *last) {
+    // Reclaim dropped space only once it outweighs what has to be moved.
+    if (head_ >= size()) {
+      data_.erase(data_.begin(), begin());
+      head_ = 0;
+    }
+    data_.insert(data_.end(), first, last);
+  }
+  void drop(size_t count) { head_ += count; }
+
+private:
+  std::vector<uint8_t> data_;
+  size_t head_ = 0;
+};
+} // namespace
 CarvingSummary carveSignatures(
     disk::IDiskReader &reader, uint64_t startSector, uint64_t numSectors,
     const std::function<void(const std::string &, const std::vector<uint8_t> &)>
@@ -28,7 +55,11 @@ CarvingSummary carveSignatures(
       {{0xFF, 0xD9}, {'%', '%', 'E', 'O', 'F'}, {'P', 'K', 5, 6}}};
   const std::array<const char *, 3> extensions{{"jpg", "pdf", "zip"}};
   CarvingSummary summary;
-  std::vector<uint8_t> pending;
+  PendingBytes pending;
+  // Per signature kind, no end marker starts between the last searched
+  // candidate and this source offset, so later candidates resume from here
+  // instead of rescanning the window.
+  std::array<uint64_t, 3> noEndingBefore{};
   uint64_t pendingOffset = checkpoint ? checkpoint->offset : 0;
   if (pendingOffset > numSectors * sectorSize)
     throw std::invalid_argument("Invalid carving checkpoint");
@@ -51,7 +82,7 @@ CarvingSummary carveSignatures(
     const auto skip = firstRead ? pendingOffset % sectorSize : 0;
     firstRead = false;
     const auto *raw = reinterpret_cast<const uint8_t *>(bytes.data());
-    pending.insert(pending.end(), raw + skip, raw + bytes.size());
+    pending.append(raw + skip, raw + bytes.size());
     sector += count;
     summary.processedBytes += bytes.size();
     while (!pending.empty()) {
@@ -80,14 +111,17 @@ CarvingSummary carveSignatures(
         if (first == pending.size()) {
           if (pending.size() > 4) {
             pendingOffset += pending.size() - 4;
-            pending.erase(pending.begin(), pending.end() - 4);
+            pending.drop(pending.size() - 4);
           }
           break;
         }
         pendingOffset += first;
-        pending.erase(pending.begin(),
-                      pending.begin() + static_cast<std::ptrdiff_t>(first));
+        pending.drop(first);
         endSearchFrom = headers[activeKind].size();
+        if (noEndingBefore[activeKind] > pendingOffset + endSearchFrom)
+          endSearchFrom = std::min(
+              pending.size(),
+              static_cast<size_t>(noEndingBefore[activeKind] - pendingOffset));
       }
       const size_t kind = activeKind;
       auto end = std::search(
@@ -98,6 +132,7 @@ CarvingSummary carveSignatures(
               ? std::max(headers[kind].size(),
                          pending.size() - (endings[kind].size() - 1))
               : static_cast<size_t>(end - pending.begin());
+      noEndingBefore[kind] = pendingOffset + endSearchFrom;
       size_t length = end == pending.end()
                           ? 0
                           : static_cast<size_t>(end - pending.begin()) +
@@ -126,14 +161,13 @@ CarvingSummary carveSignatures(
           onItem(name, data);
         ++summary.foundItems;
         pendingOffset += length;
-        pending.erase(pending.begin(),
-                      pending.begin() + static_cast<std::ptrdiff_t>(length));
+        pending.drop(length);
         activeKind = headers.size();
         endSearchFrom = 0;
       } else if (pending.size() > kMaximumCandidate) {
         ++summary.skippedCandidates;
         ++pendingOffset;
-        pending.erase(pending.begin());
+        pending.drop(1);
         activeKind = headers.size();
         endSearchFrom = 0;
       } else

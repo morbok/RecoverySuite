@@ -138,6 +138,8 @@ target_link_libraries(test_carving_robustness
 # Add the test to CTest
 add_test(NAME test_carving_robustness
          COMMAND test_carving_robustness)
+# Fails by timing out if unterminated signatures make carving quadratic again.
+set_tests_properties(test_carving_robustness PROPERTIES TIMEOUT 60)
 
 # Output failure handling test
 add_executable(test_output_failure_handling

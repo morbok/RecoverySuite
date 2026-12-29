@@ -7,6 +7,9 @@
 #include "../Disk/IDiskReader.hpp"
 #include "../Recovery/RecoveryCapability.h"
 #include "../Recovery/RecoverySafetyPolicy.h"
+#include "../Recovery/signature_carver.h"
+#include <algorithm>
+#include <string>
 
 // Mock disk reader for testing
 class SimpleMockDiskReader : public recoverysuite::disk::IDiskReader {
@@ -381,6 +384,48 @@ void test_carving_large_sector_count() {
     mockReader->close();
 }
 
+// Reader over an in-memory image.
+class BufferReader : public recoverysuite::disk::IDiskReader {
+public:
+    explicit BufferReader(std::vector<std::byte> data) : data_(std::move(data)) {}
+    void open(const std::string&) override {}
+    void close() override {}
+    bool isOpen() const noexcept override { return true; }
+    uint32_t getSectorSize() const noexcept override { return 512; }
+    uint64_t getTotalSectors() const noexcept override { return data_.size() / 512; }
+    recoverysuite::disk::DeviceInformation getDiskInfo() const override { return {}; }
+    bool readSectors(uint64_t start, uint64_t count, std::vector<std::byte>& out) override {
+        out.assign(data_.begin() + static_cast<std::ptrdiff_t>(start * 512),
+                   data_.begin() + static_cast<std::ptrdiff_t>((start + count) * 512));
+        return true;
+    }
+    bool writeSectors(uint64_t, uint64_t, const std::vector<std::byte>&) override { return false; }
+private:
+    std::vector<std::byte> data_;
+};
+
+// A large ZIP (many local headers, no end record within the candidate limit)
+// must not make the carver rescan the whole window for every header. The CTest
+// timeout is the speed assertion.
+void test_carving_many_unterminated_headers() {
+    std::vector<std::byte> image(64 * 1024 * 1024);
+    const auto put = [&](size_t at, const std::string& text) {
+        for (size_t i = 0; i < text.size(); ++i) image[at + i] = static_cast<std::byte>(text[i]);
+    };
+    for (size_t at = 0; at + 4 <= 40 * 1024 * 1024; at += 2048) put(at, "PK\x03\x04");
+    const std::string pdf = "%PDF-1.4 hello %%EOF";
+    put(1000, pdf);              // inside the first doomed candidate window
+    put(60 * 1024 * 1024, pdf);  // after all of them
+    BufferReader reader(std::move(image));
+    std::vector<uint64_t> found;
+    const auto summary = recoverysuite::recovery::carveSignatures(
+        reader, 0, reader.getTotalSectors(), {}, {}, {},
+        [&](uint64_t offset, const std::string&, const std::vector<uint8_t>&) { found.push_back(offset); });
+    assert(summary.skippedCandidates > 0);
+    assert(std::find(found.begin(), found.end(), 60 * 1024 * 1024) != found.end());
+    std::cout << "[PASS] Many unterminated headers are skipped in linear time" << std::endl;
+}
+
 int main() {
     std::cout << "Testing RecoverySuite Carving Robustness..." << std::endl;
 
@@ -389,6 +434,7 @@ int main() {
         test_carving_truncated_signatures();
         test_carving_empty_data();
         test_carving_large_sector_count();
+        test_carving_many_unterminated_headers();
 
         std::cout << "All carving robustness tests passed!" << std::endl;
         return 0;
