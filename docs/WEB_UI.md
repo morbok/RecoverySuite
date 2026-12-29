@@ -10,7 +10,7 @@ python3 webui/recoverysuite_web.py --cli build/bin/RecoverySuite_CLI
 
 The script prints a `http://127.0.0.1:<port>/#token=…` address and opens it. The page follows the
 same steps as the Qt application: choose a drive (or a disk image), search (quick or deep), review the
-found files, and recover the selection to a folder on another drive. Language (Türkçe/English) and
+found files, and recover the selection to a folder on another drive. The
 theme (light/dark) can be switched from the header.
 
 Raw drives need the same privileges as the CLI (root on Linux, Administrator on Windows). Drives

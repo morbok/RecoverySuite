@@ -75,16 +75,6 @@ MainWindow::MainWindow(application::service::GUIRecoveryService* service, QWidge
         auto* action=themeMenu->addAction(Theme::name(mode));action->setCheckable(true);action->setChecked(Theme::saved()==mode);
         themes->addAction(action);connect(action,&QAction::triggered,this,[mode]{Theme::choose(mode);});
     }
-    auto* languageMenu=view->addMenu(tr("Language"));
-    auto* languages=new QActionGroup(this);
-    const QString currentLanguage=QSettings().value("ui/language","system").toString();
-    for(const auto& [code,label]:std::initializer_list<std::pair<QString,QString>>{{"system",tr("Match system")},{"en",QStringLiteral("English")},{"tr_TR",QStringLiteral("Türkçe")}}) {
-        auto* action=languageMenu->addAction(label);action->setCheckable(true);action->setChecked(code==currentLanguage);languages->addAction(action);
-        connect(action,&QAction::triggered,this,[this,code=code]{
-            QSettings().setValue("ui/language",code);
-            status_->setText(tr("Language saved. Restart RecoverySuite to apply it."));
-        });
-    }
     auto* help=menuBar()->addMenu(tr("Help"));
     const auto showHelp=[this](const QString& resource,const QString& title) {
         QDialog dialog(this);dialog.setWindowTitle(title);dialog.resize(780,600);

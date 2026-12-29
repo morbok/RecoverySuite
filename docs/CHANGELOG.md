@@ -15,13 +15,10 @@ header with a read-only badge, a four-step progress bar (drive, search, review, 
 primary-action buttons, readable operation names and no hard-coded per-widget colors. Workflow,
 object names and recovery behavior are unchanged.
 
-Added a Turkish interface translation (translations/RecoverySuite_tr_TR.ts, embedded when Qt Linguist
-tools are available) and View → Language (Match system / English / Türkçe, applied on restart).
-Sizes are shown as kB/MB/GB with exact bytes in tooltips. Messages produced by the recovery engine
-itself remain English.
+Sizes are shown as kB/MB/GB with exact bytes in tooltips.
 
 Added an optional local web interface (webui/recoverysuite_web.py, Python standard library only) that
-drives RecoverySuite_CLI through the same four steps in Turkish or English with light/dark themes.
+drives RecoverySuite_CLI through the same four steps with light/dark themes.
 It listens on 127.0.0.1 only, requires a per-run token, checks the Host header, sends a strict CSP,
 runs one job at a time with an argument list (no shell) and refuses outputs inside the source. See
 docs/WEB_UI.md; tests/test_webui.py covers it with a stub CLI.

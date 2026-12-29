@@ -3,41 +3,8 @@
 // is inserted with textContent, never as HTML.
 
 const I18N = {
-  tr: {
-    badge: 'KAYNAK SALT OKUNUR', themeDark: 'Koyu tema', themeLight: 'Açık tema', lang: 'English',
-    steps: ['1  Sürücü seç', '2  Ara', '3  Dosyaları incele', '4  Kurtar'],
-    driveTitle: 'Sürücüden kayıp verileri kurtarın',
-    driveIntro: 'Silinen dosyalar, kaybolan bir bölüm veya yazma sırasında çıkarılan bir sürücü mü? Etkilenen sürücüyü seçin, tarayın, sonra seçtiklerinizi başka bir sürücüye kaydedin.',
-    driveListHint: 'Kullanımdaki (bağlı) sürücüler taranamaz: önce bağlantılarını kaldırın. Sistem sürücüsünü kaynak olarak kullanmayın.',
-    refresh: 'Sürücüleri yenile', showAll: 'Döngü (loop) aygıtlarını da göster',
-    imageToggle: 'Bunun yerine disk imajı aç…', imagePath: 'İmaj dosyasının tam yolu',
-    readOnlyNote: 'Kaynak salt okunur açılır. Kurtarılan dosyalar farklı bir fiziksel sürücüye kaydedilmelidir; var olan dosyaların üzerine yazılmaz.',
-    useSource: 'Seçili kaynağı kullan', noDrives: 'Hiç sürücü bulunamadı. Sürücüyü bağlayıp yenileyin veya bir disk imajı açın.',
-    inUse: 'kullanımda — önce bağlantıyı kaldırın', removable: 'çıkarılabilir', partitions: (n) => `${n} bölüm`,
-    pickSource: 'Önce bir sürücü seçin veya imaj yolunu yazın.',
-    searchTitle: 'Kayıp verileri ara', source: 'Kaynak (salt okunur)', image: 'disk imajı',
-    searchIntro: 'Otomatik tarama, sağlam kalmış FAT/exFAT/NTFS/ext4 birimlerini ve silinmiş dosya kayıtlarını, ardından JPEG/PDF/ZIP imzalarını arar. Hiçbir dosya kaydetmez.',
-    deep: 'Derin imza araması da yap (daha yavaş; kapatınca sonuçlar daha erken gelir)',
-    scanning: 'Sürücüde kayıp dosyalar aranıyor…', back: 'Geri', cancel: 'İptal', startScan: 'Kayıp verileri ara',
-    reviewTitle: 'Bulunan dosyaları inceleyin',
-    found: (n) => `${n} aday bulundu. Henüz hiçbir dosya kaydedilmedi.`, foundNone: 'Hiç aday bulunamadı. Ayrıntılardaki sorunlara bakın.',
-    filter: 'Filtre (ad, klasör, uzantı)', selectVisible: 'Görünenleri seç', clearSel: 'Seçimi temizle', select: 'Seç',
-    colName: 'Dosya adı', colWhere: 'Konum', colSize: 'Boyut', colConf: 'Güvenilirlik',
-    confFs: 'Dosya sistemi kayıtları', confDel: 'Silinmiş aday — belirsiz', confSig: 'İmza eşleşmesi — doğrulanmadı',
-    scanDetails: 'Tarama ayrıntıları ve sınırlar', destination: 'Hedef klasör (farklı bir sürücüde, tam yol)',
-    recoverN: (n) => n ? `Seçili ${n} dosyayı kurtar` : 'Önce dosya seçin',
-    recovering: 'Seçili dosyalar kurtarılıyor…', elapsed: (s) => `Geçen süre: ${s} sn`,
-    doneTitle: 'Kurtarma tamamlandı', partialTitle: 'Kurtarma kısmen tamamlandı', cancelledTitle: 'Kurtarma iptal edildi',
-    doneText: (dir) => `Dosyalar ${dir} klasörüne kaydedildi ve geri okunarak doğrulandı. Var olan dosyaların üzerine yazılmadı.`,
-    statRecovered: 'Kurtarılan dosya', statSelected: 'Seçilen dosya', statTime: 'Süre',
-    backToReview: 'Listeye dön', newScan: 'Yeni tarama',
-    foot: 'Bu sayfa yalnızca bu bilgisayardan açılabilir. Taramalar RecoverySuite_CLI ile, sizin izinlerinizle çalışır.',
-    tokenMissing: 'Oturum anahtarı yok. Sunucunun yazdırdığı adresi (…/#token=…) açın.',
-    scanCancelled: 'Tarama iptal edildi.', failed: 'İşlem başarısız oldu',
-    sector: 'sektör', existing: 'Mevcut', deleted: 'Silinmiş', sigMatches: 'İmza eşleşmeleri',
-  },
   en: {
-    badge: 'READ-ONLY SOURCE', themeDark: 'Dark theme', themeLight: 'Light theme', lang: 'Türkçe',
+    badge: 'READ-ONLY SOURCE', themeDark: 'Dark theme', themeLight: 'Light theme',
     steps: ['1  Choose drive', '2  Search', '3  Review files', '4  Recover'],
     driveTitle: 'Recover lost data from a drive',
     driveIntro: 'Deleted files, a lost partition, or a drive disconnected during a write? Select the affected drive, scan it, then save your selection to another drive.',
@@ -73,11 +40,10 @@ const I18N = {
 
 const $ = (id) => document.getElementById(id);
 const state = {
-  lang: localStorage.getItem('rs.lang') || ((navigator.language || 'en').toLowerCase().startsWith('tr') ? 'tr' : 'en'),
   step: 0, maxStep: 0, drives: [], source: null, image: false,
   candidates: [], checked: new Set(), job: null, details: {}, lastRecover: null,
 };
-const t = (k, ...a) => { const v = I18N[state.lang][k]; return typeof v === 'function' ? v(...a) : v; };
+const t = (k, ...a) => { const v = I18N.en[k]; return typeof v === 'function' ? v(...a) : v; };
 
 // ---- token: passed in the URL fragment so it never reaches server logs or Referer headers
 const hashToken = new URLSearchParams(location.hash.slice(1)).get('token');
@@ -107,19 +73,17 @@ function fmtBytes(n) {
   if (n == null) return '—';
   const units = ['B', 'kB', 'MB', 'GB', 'TB']; let i = 0; let v = n;
   while (v >= 1000 && i < units.length - 1) { v /= 1000; i++; }
-  return new Intl.NumberFormat(state.lang, { maximumFractionDigits: i ? 1 : 0 }).format(v) + ' ' + units[i];
+  return new Intl.NumberFormat('en', { maximumFractionDigits: i ? 1 : 0 }).format(v) + ' ' + units[i];
 }
 
-// ---- theme & language
+// ---- theme
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   localStorage.setItem('rs.theme', theme);
   $('theme').textContent = theme === 'dark' ? t('themeLight') : t('themeDark');
 }
-function applyLang() {
-  document.documentElement.lang = state.lang;
+function applyText() {
   document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
-  $('lang').textContent = t('lang');
   applyTheme(document.documentElement.dataset.theme || 'light');
   renderSteps(); renderDrives(); renderSource(); renderRows(); updateRecoverButton();
   if (state.step === 2) $('reviewSummary').textContent = state.candidates.length ? t('found', state.candidates.length) : t('foundNone');
@@ -275,10 +239,9 @@ function finishRecover(j) {
 // ---- wiring
 document.addEventListener('DOMContentLoaded', async () => {
   applyTheme(localStorage.getItem('rs.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-  applyLang(); go(0);
+  applyText(); go(0);
   if (!token) { alertMsg(t('tokenMissing')); return; }
   $('theme').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
-  $('lang').addEventListener('click', () => { state.lang = state.lang === 'tr' ? 'en' : 'tr'; localStorage.setItem('rs.lang', state.lang); applyLang(); });
   $('refresh').addEventListener('click', loadDrives);
   $('showAll').addEventListener('change', renderDrives);
   $('imagePath').addEventListener('input', () => { if ($('imagePath').value.trim()) { state.source = null; renderDrives(); } });
