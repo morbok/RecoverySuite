@@ -1,6 +1,8 @@
 #include "Disk/Access/read_ahead.h"
 #include <atomic>
 #include <cassert>
+#include <mutex>
+#include <vector>
 
 using namespace recoverysuite::disk;
 
@@ -54,6 +56,27 @@ int main() {
       const bool covers = source.bad >= at && source.bad < at + 4096;
       assert(check(cache, at, 4096) == !covers);
     }
+  }
+  { // a chunk loaded in front of a cached one stops where that one begins
+    std::mutex mutex;
+    std::vector<unsigned> loads(1 << 20, 0); // chunk loads of each byte
+    {
+      ReadAhead cache(
+          [&](uint64_t offset, std::byte *out, size_t length) {
+            std::lock_guard lock(mutex);
+            if (length > 4096) // smaller reads bypass the cache
+              for (size_t i = 0; i < length; ++i)
+                ++loads[offset + i];
+            std::memset(out, 0, length);
+            return true;
+          },
+          loads.size(), 65536, loads.size(), 2);
+      const auto buffer = alignedBuffer(4096);
+      for (const uint64_t at : {131072, 135168, 98304, 102400})
+        assert(cache.read(at, buffer.get(), 4096));
+    } // joins the background loads
+    for (const unsigned count : loads)
+      assert(count <= 1);
   }
   return 0;
 }
