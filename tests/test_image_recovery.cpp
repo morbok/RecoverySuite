@@ -8,6 +8,8 @@
 #include <QPushButton>
 #include <QLabel>
 #include <QCryptographicHash>
+#include <QMessageBox>
+#include <QTimer>
 #include <filesystem>
 #include <limits>
 #include "Disk/Access/disk_image_reader.h"
@@ -34,7 +36,7 @@ class TestImageRecovery : public QObject {
         return file.readAll();
     }
     static QByteArray jpeg() { return QByteArray::fromHex("ffd8ff") + "fixture-jpeg-payload" + QByteArray::fromHex("ffd9"); }
-    static QByteArray pdf() { return "%PDF-1.7\nfixture-pdf-payload\n%%EOF"; }
+    static QByteArray pdf() { return "%PDF-1.7\nfixture-pdf-payload\n%%EOF\r\n"; }
     static QByteArray zip() {
         QByteArray data = QByteArray::fromHex("504b0304") + QByteArray(40, 'z');
         QByteArray end(22, char{0}); end.replace(0,4,QByteArray::fromHex("504b0506"));
@@ -209,6 +211,22 @@ private slots:
         }
         QVERIFY(!engine.carveFileType(true,true,1,299,true,true,true,true,"unsupported",located));QVERIFY(located.empty());
     }
+    void pdfTrailerSplitAcrossReads() {
+#ifndef _WIN32
+        // The first 64 KiB read ends after "%%EOF", then after "%%EOF\r".
+        for (int missing : {2, 1}) {
+            QTemporaryDir root; QByteArray image(512 * 256, char{0});
+            image.replace(65536 - (pdf().size() - missing), pdf().size(), pdf());
+            save(root.filePath("split.img"), image); GUIRecoveryService service(nullptr);
+            const auto source = service.openImage(root.filePath("split.img").toStdString());
+            const auto result = service.executeOperation(operation(source.devicePath, root.path(), 0, 256));
+            QVERIFY2(result.success, result.errorMessage.c_str());
+            QCOMPARE(load(root.filePath("carved_0.pdf")), pdf());
+        }
+#else
+        QSKIP("Safe file export is POSIX-only");
+#endif
+    }
     void exporterRejectsReplacedOutput() {
 #ifndef _WIN32
         QTemporaryDir root;SafeFileExporter exporter(root.path().toStdString());int checks=0;
@@ -302,6 +320,22 @@ private slots:
 #endif
     }
 
+    void offlineGuideWithoutSelectionAsksForADrive() {
+#ifndef _WIN32
+        QSKIP("The disk number is only part of the Windows guide");
+#else
+        recoverysuite::gui::widgets::SourceDiscoveryWidget widget;
+        auto* guide = widget.findChild<QPushButton*>("offlineGuide"); QVERIFY(guide);
+        QString shown;
+        QTimer::singleShot(0, &widget, [&] {
+            auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            if (box) { shown = box->text(); box->accept(); }
+        });
+        guide->click();
+        QVERIFY2(shown.contains("Select your drive"), qPrintable(shown));
+        QVERIFY(!shown.contains("Disk N"));
+#endif
+    }
 };
 QTEST_MAIN(TestImageRecovery)
 #include "test_image_recovery.moc"

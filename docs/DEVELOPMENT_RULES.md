@@ -219,7 +219,7 @@ This document contains permanent rules that govern every future coding session f
 2. **Checkpoint Commits**: Use descriptive messages like `chkpt: completed ntfs parser implementation`
 3. **Frequency**: Checkpoint at least daily or after significant progress
 4. **Branch Checkpoints**: Consider checkpointing on feature branches before rebasing
-5. **Documentation**: Update `docs/SESSION_STATE.md` with each checkpoint
+5. **Documentation**: Update `docs/CHANGELOG.md` with each user-visible change
 6. **Revert Points**: Checkpoints should represent points you'd be comfortable reverting to
 7. **Team Visibility**: Make checkpoints visible to team through branching strategy
 8. **Automation Friendly**: Design checkpoints to be usable by automation/CI systems

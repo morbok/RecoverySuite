@@ -52,6 +52,6 @@ For distribution packages, use CI: Windows packaging also needs collected upstre
 - Keep source access read-only, exports exclusive and destination guards intact.
 - Add meaningful regression coverage for changes to recovery or safety behavior.
 - Let required CI finish on the exact commit. Independent review is required before merge.
-- Update current documentation when behavior changes. Historical notes belong under `docs/archive/`.
+- Update current documentation when behavior changes.
 
 See [development rules](docs/DEVELOPMENT_RULES.md) for the repository's detailed conventions.

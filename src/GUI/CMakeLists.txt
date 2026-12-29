@@ -17,6 +17,7 @@ add_library(RecoverySuite_GUI STATIC
     widgets/RecoveryResultsWidget.cpp
     widgets/RecoveryConfigurationWidget.cpp
     core/MainWindow.cpp
+    core/Theme.cpp
 )
 
 # Headers that need moc processing

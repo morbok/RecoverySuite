@@ -1,7 +1,5 @@
 #include "core/Application.h"
 #include <QApplication>
-#include <QLocale>
-#include <QTranslator>
 #include <QIcon>
 #include <QLoggingCategory>
 #include "Logging/Logger.h"
@@ -10,10 +8,6 @@ int main(int argc, char *argv[])
 {
     // Initialize logging
     recoverysuite::logging::Logger::instance().info("Starting RecoverySuite GUI application");
-
-    // Enable high DPI scaling
-    QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
-    QApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
 
     QApplication app(argc, argv);
 
@@ -27,17 +21,6 @@ int main(int argc, char *argv[])
     // Set application icon (if available)
     // QIcon appIcon(":/icons/recoverysuite.png");
     // app.setWindowIcon(appIcon);
-
-    // Initialize translator
-    QTranslator translator;
-    const QStringList uiLanguages = QLocale::system().uiLanguages();
-    for (const QString &locale : uiLanguages) {
-        const QString baseName = "RecoverySuite_" + QLocale(locale).name();
-        if (translator.load(":/i18n/" + baseName)) {
-            app.installTranslator(&translator);
-            break;
-        }
-    }
 
     // Create and show the main application window
     recoverysuite::gui::core::Application application;
