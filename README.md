@@ -37,6 +37,46 @@ flatpak install --user ./RecoverySuite-x86_64.flatpak
 
 Open **RecoverySuite** from your application menu. [Installation details](docs/FLATPAK.md) cover the runtime download and source-disk authorization. This uses the shared KDE/Qt runtime; Ubuntu is not required.
 
+#### Download and install from the terminal
+
+These commands fetch the latest successful `main` build with the [GitHub CLI](https://cli.github.com/). A free GitHub account is required to download build artifacts.
+
+1. Install Flatpak and the GitHub CLI:
+
+   ```sh
+   sudo pacman -S --needed flatpak github-cli   # CachyOS / Arch
+   sudo dnf install flatpak gh                  # Fedora
+   sudo apt install flatpak gh                  # Ubuntu
+   ```
+
+2. Sign in to GitHub once:
+
+   ```sh
+   gh auth login
+   ```
+
+3. Download, verify and install. Run the same block again to update:
+
+   ```sh
+   (
+     set -e
+     repo=morbok/RecoverySuite
+     dir=$(mktemp -d)
+     run=$(gh run list -R "$repo" --workflow flatpak.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+     gh run download "$run" -R "$repo" -n RecoverySuite-Flatpak-x86_64 -D "$dir"
+     cd "$dir"
+     sha256sum -c RecoverySuite-x86_64.flatpak.sha256
+     flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+     flatpak install --user --reinstall ./RecoverySuite-x86_64.flatpak
+   )
+   ```
+
+4. Start the app:
+
+   ```sh
+   flatpak run io.github.morbok.RecoverySuite
+   ```
+
 ### macOS
 
 Not supported yet; there is no macOS installer.
