@@ -61,8 +61,8 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<EOF
-          Unsigned development prototype built from ${GITHUB_SHA}. Every file below passed the
-          automated Windows/Linux checks in [this run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}).
+          Unsigned development prototype built from ${GITHUB_SHA}. The build and test jobs passed before
+          publishing; download and install checks run afterwards in [this run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}).
           Physical failing-drive qualification is still pending. Installation steps are in the README.
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then

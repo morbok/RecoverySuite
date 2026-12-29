@@ -2,6 +2,31 @@
 
 RecoverySuite finds supported files on connected disks after deletion, lost partitions, or an interrupted write. Use a destination on another physical disk.
 
+## Prepare the source disk
+
+First identify the disk by its capacity. Never initialize, format or repair it, even if the system offers to.
+
+### Windows: take the disk offline
+
+1. Press Win+X and choose **Disk Management**.
+2. In the lower pane, find the disk whose capacity matches the drive you want to recover, and note its number.
+3. Right-click the **Disk N** box on the left (not a partition) and choose **Offline**.
+4. Return to RecoverySuite, choose **Refresh drives**, select the disk and choose **Use selected drive**.
+
+If **Offline** is not in the menu, open **Terminal (Admin)** from the Win+X menu and run `diskpart`, then `list disk`, `select disk N` (your disk's number) and `offline disk`.
+
+When you have finished, choose **Online** in Disk Management, or run `online disk` in diskpart with the same disk selected.
+
+**USB flash drives and memory cards:** Windows usually cannot take them offline, so RecoverySuite cannot scan them directly on Windows. Use a Linux computer (or a Linux live system) instead, unmount the drive there and scan it as described below. An existing disk image of the drive also works. The Windows system disk cannot be taken offline.
+
+### Linux: unmount the disk
+
+1. Run `lsblk` and find the disk by size, for example `/dev/sdb`.
+2. For every partition of that disk that shows a mount point, run `udisksctl unmount -b /dev/sdb1`, using that partition's own name.
+3. Return to RecoverySuite, choose **Refresh drives**, select the disk and choose **Use selected drive**.
+
+Some desktops mount a drive again when you reconnect it, so check `lsblk` once more if RecoverySuite reports that the source is busy. The system disk cannot be scanned while in use.
+
 ## Start a scan
 
 1. Connect the affected disk and choose it in **Drives**. Match its capacity and device path.

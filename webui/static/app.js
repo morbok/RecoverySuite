@@ -188,17 +188,22 @@ function renderSource() {
 // ---- 2. scan
 async function startScan() {
   alertMsg('');
+  if ($('startScan').disabled) return;
+  $('startScan').disabled = true;
   try {
     state.job = await api('/api/scan', { source: state.source, image: state.image, deep: $('deep').checked });
     setScanning(true); poll('scan');
-  } catch (e) { alertMsg(e.message); }
+  } catch (e) { $('startScan').disabled = false; alertMsg(e.message); }
 }
 function setScanning(on) {
   $('scanRunning').hidden = !on; $('cancelScan').hidden = !on; $('startScan').disabled = on; $('backToDrive').disabled = on; renderSteps();
 }
 async function poll(kind) {
   if (!state.job) return;
-  try { state.job = await api('/api/jobs/' + state.job.id); } catch (e) { alertMsg(e.message); return; }
+  try { state.job = await api('/api/jobs/' + state.job.id); } catch (e) {
+    // The job may still be running, so keep Cancel available and ask again.
+    alertMsg(e.message); setTimeout(() => poll(kind), 3000); return;
+  }
   const j = state.job;
   if (kind === 'scan') $('scanElapsed').textContent = t('elapsed', j.elapsed); else $('recoverElapsed').textContent = t('elapsed', j.elapsed);
   if (j.state === 'running') { setTimeout(() => poll(kind), 700); return; }

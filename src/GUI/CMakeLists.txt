@@ -93,6 +93,8 @@ qt_add_resources(RecoverySuite_GUI recovery_help
 
 # Interface translations, embedded at :/i18n/RecoverySuite_<locale>.qm.
 # Skipped (English only) when Qt Linguist tools are not installed.
+# Refresh the .ts with `lupdate src/GUI -ts translations/RecoverySuite_tr_TR.ts`: the
+# update_translations target only sees main.cpp and would drop the library's strings.
 find_package(Qt6 QUIET COMPONENTS LinguistTools)
 if(Qt6LinguistTools_FOUND)
     qt_add_translations(RecoverySuite_GUI_Exe

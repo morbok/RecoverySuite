@@ -147,9 +147,14 @@ class Job:
 
     def run(self) -> None:
         try:
-            self.process = subprocess.Popen(
-                self.argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+            with self.lock:
+                # Start under the lock so a cancel cannot slip in between.
+                if self.cancel_requested:
+                    self.state = "cancelled"
+                    return
+                self.process = subprocess.Popen(
+                    self.argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                    encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
             stdout, stderr = self.process.communicate()
             code = self.process.returncode
             with self.lock:

@@ -211,6 +211,22 @@ private slots:
         }
         QVERIFY(!engine.carveFileType(true,true,1,299,true,true,true,true,"unsupported",located));QVERIFY(located.empty());
     }
+    void pdfTrailerSplitAcrossReads() {
+#ifndef _WIN32
+        // The first 64 KiB read ends after "%%EOF", then after "%%EOF\r".
+        for (int missing : {2, 1}) {
+            QTemporaryDir root; QByteArray image(512 * 256, char{0});
+            image.replace(65536 - (pdf().size() - missing), pdf().size(), pdf());
+            save(root.filePath("split.img"), image); GUIRecoveryService service(nullptr);
+            const auto source = service.openImage(root.filePath("split.img").toStdString());
+            const auto result = service.executeOperation(operation(source.devicePath, root.path(), 0, 256));
+            QVERIFY2(result.success, result.errorMessage.c_str());
+            QCOMPARE(load(root.filePath("carved_0.pdf")), pdf());
+        }
+#else
+        QSKIP("Safe file export is POSIX-only");
+#endif
+    }
     void exporterRejectsReplacedOutput() {
 #ifndef _WIN32
         QTemporaryDir root;SafeFileExporter exporter(root.path().toStdString());int checks=0;

@@ -39,7 +39,8 @@ have() { command -v "$1" >/dev/null 2>&1; }
 rand() { head -c "$2" /dev/urandom > "$1"; }
 sha()  { sha256sum "$1" | cut -d' ' -f1; }
 
-attach_ro() { local l; l=$(losetup --find --show --read-only "$1") || return 1; loops+=("$l"); echo "$l"; }
+# Sets $loopdev. Not called in $(...), so the parent shell remembers the device for cleanup.
+attach_ro() { loopdev=$(losetup --find --show --read-only "$1") || return 1; loops+=("$loopdev"); }
 detach()    { losetup -d "$1"; local keep=(); for l in "${loops[@]}"; do [[ $l != "$1" ]] && keep+=("$l"); done; loops=("${keep[@]}"); }
 mount_rw()  { mkdir -p "$2"; mount "${@:3}" "$1" "$2" && mounts+=("$2"); }
 unmount()   { sync; umount "$1" 2>/dev/null || fusermount -u "$1"; local keep=(); for m in "${mounts[@]}"; do [[ $m != "$1" ]] && keep+=("$m"); done; mounts=("${keep[@]}"); }
@@ -51,7 +52,8 @@ scan_list() { "$cli" scan "$1" 2>/dev/null | grep -P '\t'; }
 expect_recovered() {
     local label=$1 image=$2 pattern=$3 want=$4 dev sel out got before
     before=$(sha "$image")
-    dev=$(attach_ro "$image") || { bad "$label: could not attach loop device"; return; }
+    attach_ro "$image" || { bad "$label: could not attach loop device"; return; }
+    dev=$loopdev
     sel=$(scan_list "$dev" | grep -iE "$pattern" | head -1 | cut -f1)
     if [[ -z $sel ]]; then
         bad "$label: no scan candidate matched /$pattern/"; scan_list "$dev" | sed 's/^/        /'; detach "$dev"; return
@@ -169,14 +171,14 @@ if [[ -f fat.img ]]; then
     else skp 'Mounted-source refusal (could not mount a fixture here)'; fi
     detach "$l"
 
-    dev=$(attach_ro fat.img); sel=$(scan_list "$dev" | grep -i 'KEEP\.BIN' | cut -f1)
+    attach_ro fat.img; dev=$loopdev; sel=$(scan_list "$dev" | grep -i 'KEEP\.BIN' | cut -f1)
     out=$(mktemp -d -p "$work" noover.XXXX); mkdir -p "$out/$(dirname "$sel")"
     echo 'onceki veri' > "$out/$sel"; before=$(sha "$out/$sel")
     "$cli" device recover "$dev" --output "$out" --select "$sel" >/dev/null 2>&1
     [[ $(sha "$out/$sel") == "$before" ]] && ok 'Existing output file not overwritten' || bad 'Existing output file was overwritten'
     detach "$dev"
 
-    dev=$(attach_ro fat.img)
+    attach_ro fat.img; dev=$loopdev
     if "$cli" device recover "$dev" --output "$work/out-$$" --select "$sel" >/dev/null 2>&1; then bad 'Missing output folder accepted'
     else ok 'Missing output folder refused'; fi
     if "$cli" device recover "$dev" --output "$work" --select 'not/a/real/candidate' >/dev/null 2>&1; then bad 'Unknown selection accepted'

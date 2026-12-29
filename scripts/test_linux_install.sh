@@ -28,15 +28,15 @@ case "$FAMILY" in
     *ubuntu*|*debian*)
         export DEBIAN_FRONTEND=noninteractive
         apt-get update -q
-        apt-get install -y -q curl python3 xvfb xauth x11-apps imagemagick dbus
+        apt-get install -y -q curl python3 xvfb xauth x11-apps x11-utils imagemagick dbus
         if [ "$KIND" = flatpak ]; then apt-get install -y -q flatpak; fi
         ;;
     *fedora*)
-        dnf install -y -q curl python3 xorg-x11-server-Xvfb xorg-x11-xauth xwd ImageMagick dbus-daemon which
+        dnf install -y -q curl python3 xorg-x11-server-Xvfb xorg-x11-xauth xwd xwininfo ImageMagick dbus-daemon which
         if [ "$KIND" = flatpak ]; then dnf install -y -q flatpak; fi
         ;;
     *arch*)
-        pacman -Syu --noconfirm --needed curl python xorg-server-xvfb xorg-xauth xorg-xwd imagemagick dbus which
+        pacman -Syu --noconfirm --needed curl python xorg-server-xvfb xorg-xauth xorg-xwd xorg-xwininfo imagemagick dbus which
         if [ "$KIND" = flatpak ]; then pacman -S --noconfirm --needed flatpak; fi
         ;;
     *)
@@ -47,9 +47,10 @@ esac
 
 if [ "$KIND" = deb ]; then
     # --- README commands (the user's sudo part) -------------------------------
-    mkdir -p /tmp/deb && cd /tmp/deb
-    case "$SOURCE" in http*://*) curl -fLO "$SOURCE" ;; *) cp "$SOURCE" . ;; esac
-    apt-get install -y ./RecoverySuite-Ubuntu-amd64.deb
+    mkdir -p /tmp/deb
+    case "$SOURCE" in http*://*) (cd /tmp/deb && curl -fLO "$SOURCE") ;; *) cp "$SOURCE" /tmp/deb/ ;; esac
+    cd /tmp/deb
+    apt-get install -y ./*.deb
     # --------------------------------------------------------------------------
 fi
 # Desktops always run the system D-Bus. Ubuntu 24.04's Flatpak needs it to install a
@@ -79,7 +80,7 @@ rm -rf "$WORK" && mkdir -p "$WORK" && cd "$WORK"
 if [ "$KIND" = flatpak ]; then
     # --- README commands -----------------------------------------------------
     flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-    case "$SOURCE" in http*://*) curl -fLO "$SOURCE" ;; *) cp "$SOURCE" . ;; esac
+    case "$SOURCE" in http*://*) curl -fLO "$SOURCE" ;; /*) cp "$SOURCE" . ;; *) cp "$OLDPWD/$SOURCE" . ;; esac
     flatpak install --user -y ./RecoverySuite-x86_64.flatpak
     # --------------------------------------------------------------------------
     flatpak info --user "$APP"
@@ -123,6 +124,14 @@ APP_PID=$!
 sleep 12
 if ! kill -0 "$APP_PID" 2>/dev/null; then
     echo "GUI exited during startup:" >&2
+    cat "$WORK/gui.log" >&2
+    exit 1
+fi
+# A live process is not enough: the main window itself must be on screen. Match its
+# class (the title is not printable in the C locale) and skip Qt's 1x1 helper window.
+if ! xwininfo -root -tree | grep -qE '"RecoverySuite"\) +[0-9]{3,}x[0-9]{3,}'; then
+    echo "No RecoverySuite window appeared:" >&2
+    xwininfo -root -tree >&2
     cat "$WORK/gui.log" >&2
     exit 1
 fi

@@ -104,7 +104,10 @@ CarvingSummary carveSignatures(
                                 endings[kind].size();
       // PDF writers end the file with "%%EOF" plus an optional end-of-line
       // marker (CR, LF or CRLF); keep it so the carved file matches the original.
-      if (length && kind == 1) {
+      if (length && kind == 1 && sector < numSectors &&
+          pending.size() < length + 2) {
+        length = 0; // the end-of-line may be in the next read
+      } else if (length && kind == 1) {
         if (length < pending.size() && pending[length] == '\r')
           ++length;
         if (length < pending.size() && pending[length] == '\n')

@@ -108,7 +108,7 @@ QTreeView, QListView { selection-background-color: @accent; selection-color: @ac
 QHeaderView { background: transparent; }
 QHeaderView::section {
     background: @surface; color: @muted; border: none; border-bottom: 1px solid @border;
-    padding: 8px 6px; font-weight: 600; text-transform: uppercase; font-size: 11px;
+    padding: 8px 6px; font-weight: 600; font-size: 11px;
 }
 
 QGroupBox {
