@@ -42,6 +42,19 @@ target_link_libraries(RecoverySuite_DiskTest
 add_test(NAME RecoverySuite_DiskTest
          COMMAND RecoverySuite_DiskTest)
 
+# Device read-ahead cache test
+add_executable(test_read_ahead
+    test_read_ahead.cpp
+)
+
+target_link_libraries(test_read_ahead
+    PRIVATE
+        RecoverySuite_Disk
+)
+
+add_test(NAME test_read_ahead
+         COMMAND test_read_ahead)
+
 # Storage module test
 add_executable(RecoverySuite_StorageTest
     test_storage.cpp

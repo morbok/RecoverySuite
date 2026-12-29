@@ -50,8 +50,8 @@ CarvingSummary carveSignatures(
       throw disk::DiskException("Short read while carving image");
     const auto skip = firstRead ? pendingOffset % sectorSize : 0;
     firstRead = false;
-    for (size_t i = size_t(skip); i < bytes.size(); ++i)
-      pending.push_back(std::to_integer<uint8_t>(bytes[i]));
+    const auto *raw = reinterpret_cast<const uint8_t *>(bytes.data());
+    pending.insert(pending.end(), raw + skip, raw + bytes.size());
     sector += count;
     summary.processedBytes += bytes.size();
     while (!pending.empty()) {
@@ -60,16 +60,22 @@ CarvingSummary carveSignatures(
         return summary;
       }
       if (activeKind == headers.size()) {
+        // One pass for all three signatures; their first bytes differ.
         size_t first = pending.size();
-        for (size_t candidate = 0; candidate < headers.size(); ++candidate) {
-          const auto it =
-              std::search(pending.begin(), pending.end(),
-                          headers[candidate].begin(), headers[candidate].end());
-          const auto position = static_cast<size_t>(it - pending.begin());
-          if (position < first) {
-            first = position;
-            activeKind = candidate;
-          }
+        for (size_t at = 0; at < pending.size(); ++at) {
+          const uint8_t lead = pending[at];
+          const size_t candidate = lead == 0xFF  ? 0
+                                   : lead == '%' ? 1
+                                   : lead == 'P' ? 2
+                                                 : headers.size();
+          if (candidate == headers.size() ||
+              pending.size() - at < headers[candidate].size() ||
+              !std::equal(headers[candidate].begin(), headers[candidate].end(),
+                          pending.begin() + static_cast<std::ptrdiff_t>(at)))
+            continue;
+          first = at;
+          activeKind = candidate;
+          break;
         }
         if (first == pending.size()) {
           if (pending.size() > 4) {

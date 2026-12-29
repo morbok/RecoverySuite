@@ -1,5 +1,6 @@
 #include "read_only_device.h"
 #include "path_utf8.h"
+#include "read_ahead.h"
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -29,21 +30,54 @@ struct ReadOnlyDevice::Impl {
   uint32_t sector = 0;
   std::string path;
   mutable std::mutex mutex;
+  // Reads the whole range from the source; safe to call from several threads.
+  bool fetch(uint64_t offset, std::byte *out, size_t length) const;
 #ifdef _WIN32
   HANDLE handle = INVALID_HANDLE_VALUE;
   DWORD number = 0;
   ~Impl() {
+    cache.reset(); // joins background loads before the handle closes
     if (handle != INVALID_HANDLE_VALUE)
       CloseHandle(handle);
   }
 #else
   int handle = -1;
   ~Impl() {
+    cache.reset(); // joins background loads before the handle closes
     if (handle >= 0)
       ::close(handle);
   }
 #endif
+  std::unique_ptr<ReadAhead> cache;
 };
+bool ReadOnlyDevice::Impl::fetch(uint64_t offset, std::byte *out,
+                                 size_t length) const {
+#ifdef _WIN32
+  // An explicit offset keeps concurrent reads off the shared file pointer.
+  OVERLAPPED position{};
+  position.Offset = DWORD(offset);
+  position.OffsetHigh = DWORD(offset >> 32);
+  DWORD got{};
+  return ReadFile(handle, out, DWORD(length), &got, &position) && got == length;
+#elif defined(__linux__)
+  size_t received = 0;
+  while (received < length) {
+    const auto n = ::pread(handle, out + received, length - received,
+                           off_t(offset + received));
+    if (n < 0 && errno == EINTR)
+      continue;
+    if (n <= 0 || uint64_t(n) % sector)
+      return false;
+    received += size_t(n);
+  }
+  return true;
+#else
+  (void)offset;
+  (void)out;
+  (void)length;
+  return false;
+#endif
+}
 #ifdef __linux__
 namespace {
 std::set<uint64_t> dependencies(uint64_t device) {
@@ -211,6 +245,12 @@ void ReadOnlyDevice::openImpl(const std::string &path,
       candidate->size > uint64_t(std::numeric_limits<int64_t>::max()) ||
       candidate->size % candidate->sector)
     throw DiskException("Unsupported physical sector geometry");
+  candidate->cache = std::make_unique<ReadAhead>(
+      [device = candidate.get()](uint64_t offset, std::byte *out,
+                                 size_t length) {
+        return device->fetch(offset, out, length);
+      },
+      candidate->size);
   impl_ = std::move(candidate);
 }
 void ReadOnlyDevice::close() { impl_ = std::make_unique<Impl>(); }
@@ -329,37 +369,10 @@ bool ReadOnlyDevice::readSectors(uint64_t start, uint64_t count,
     return false;
   const auto length = size_t(count * impl_->sector),
              offset = start * impl_->sector;
-  std::vector<std::byte> result(length);
-#ifdef _WIN32
-  LARGE_INTEGER position{};
-  position.QuadPart = LONGLONG(offset);
-  DWORD got{};
-  if (!SetFilePointerEx(impl_->handle, position, nullptr, FILE_BEGIN) ||
-      !ReadFile(impl_->handle, result.data(), DWORD(length), &got, nullptr) ||
-      got != length)
+  const auto data = alignedBuffer(length);
+  if (!impl_->cache->read(offset, data.get(), length))
     throw MediaException("Physical source read failed or was short");
-#elif defined(__linux__)
-  void *storage = nullptr;
-  if (::posix_memalign(&storage, 4096, length))
-    throw DiskException("Cannot allocate aligned device-read buffer");
-  const std::unique_ptr<void, decltype(&std::free)> aligned(storage,
-                                                            &std::free);
-  auto *data = static_cast<std::byte *>(storage);
-  size_t received = 0;
-  while (received < length) {
-    const auto n = ::pread(impl_->handle, data + received, length - received,
-                           off_t(offset + received));
-    if (n < 0 && errno == EINTR)
-      continue;
-    if (n <= 0 || uint64_t(n) % impl_->sector)
-      throw MediaException("Physical source read failed or was short");
-    received += size_t(n);
-  }
-  std::copy_n(data, length, result.begin());
-#else
-  return false;
-#endif
-  bytes = std::move(result);
+  bytes.assign(data.get(), data.get() + length);
   return true;
 }
 bool ReadOnlyDevice::writeSectors(uint64_t, uint64_t,
