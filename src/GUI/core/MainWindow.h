@@ -3,6 +3,7 @@
 #include <QPointer>
 #include <QThread>
 #include <QMetaType>
+#include <array>
 #include <atomic>
 #include "Application/Service/GUIRecoveryService.h"
 #include "StateManager.h"
@@ -10,6 +11,7 @@ class QStackedWidget;
 class QLabel;
 class QPushButton;
 class QCloseEvent;
+class QVBoxLayout;
 namespace recoverysuite::gui::widgets {
 class SourceDiscoveryWidget;
 class RecoveryConfigurationWidget;
@@ -44,6 +46,8 @@ protected:
 private:
     void showSources();
     void updateControls();
+    void updateSteps();
+    void buildHeader(QWidget* central, QVBoxLayout* layout);
     application::service::GUIRecoveryService* service_;
     application::service::models::RecoveryOperation operation_{};
     StateManager state_;
@@ -56,6 +60,7 @@ private:
     QPushButton* chooseImage_;
     QPushButton* settings_;
     QPushButton* cancel_;
+    std::array<QLabel*, 4> steps_{};
     QPointer<QThread> thread_;
     bool running_{};
     bool closeWhenFinished_{};

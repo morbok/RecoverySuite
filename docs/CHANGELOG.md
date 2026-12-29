@@ -1,3 +1,38 @@
+# 2026-12-18 — Standard NTFS volumes, PDF trailers, end-to-end self-test and refreshed interface
+
+Accept NTFS MFT record flags 0x4/0x8 used by $Secure and $Extend system files on every mkntfs- and
+Windows-formatted volume; previously the whole MFT was rejected. Checked and deleted NTFS modes map
+$Boot at LCN 0 through a strict single-run parser and skip the by-design sparse $BadClus:$Bad stream.
+Carved PDFs keep the optional CR/LF after "%%EOF".
+
+Added scripts/selftest_e2e.sh: throwaway FAT32/exFAT/NTFS/ext4 images, a wiped-MBR lost partition and
+raw JPEG/PDF signatures are populated, partly deleted, recovered through read-only loop devices and
+compared by SHA-256, with mounted-source, no-overwrite and invalid-selection checks. It runs in the
+Release Linux CI job and must only be run on disposable machines.
+
+Refreshed the GUI: Fusion-based light/dark theme (View → Appearance, follows the system by default),
+header with a read-only badge, a four-step progress bar (drive, search, review, recover), drive icons,
+primary-action buttons, readable operation names and no hard-coded per-widget colors. Workflow,
+object names and recovery behavior are unchanged.
+
+Added a Turkish interface translation (translations/RecoverySuite_tr_TR.ts, embedded when Qt Linguist
+tools are available) and View → Language (Match system / English / Türkçe, applied on restart).
+Sizes are shown as kB/MB/GB with exact bytes in tooltips. Messages produced by the recovery engine
+itself remain English.
+
+Added an optional local web interface (webui/recoverysuite_web.py, Python standard library only) that
+drives RecoverySuite_CLI through the same four steps in Turkish or English with light/dark themes.
+It listens on 127.0.0.1 only, requires a per-run token, checks the Host header, sends a strict CSP,
+runs one job at a time with an argument list (no shell) and refuses outputs inside the source. See
+docs/WEB_UI.md; tests/test_webui.py covers it with a stub CLI.
+
+Downloads now come from GitHub Releases with fixed file names (no sign-in, no nested ZIPs); the
+Release workflow publishes them and re-runs the README install commands against the published links.
+The README lists Ubuntu (DEB), Fedora and CachyOS/Arch (Flatpak) steps separately, including Flatpak
+and Flathub setup. scripts/test_linux_install.sh runs those commands in fresh Ubuntu, Fedora, Arch and
+CachyOS containers, recovers synthetic images and checks that the window opens on X11. Internal
+session notes, handoff files and the historical archive were removed from docs/.
+
 # 2026-10-31 — NTFS tree/checking and deleted candidates
 
 Added NTFS directory paths with sequence/depth/cycle checks, checked allocation/index recovery,
@@ -127,7 +162,7 @@ and the image suite passes ASan/UBSan locally. Windows export and legacy recover
 
 Completed the unfinished results view; repaired build/test registration and worker lifecycle;
 removed fabricated GUI recovery metrics; fixed boot-sector and partition parser validation;
-added assertion-enabled Debug/Release Linux CI. See SESSION_STATE.md for validation and limitations.
+added assertion-enabled Debug/Release Linux CI.
 
 # RecoverySuite Changelog
 
@@ -223,7 +258,6 @@ All notable changes to this project will be documented in this file.
   - Updated CMake to build Disk module and conditionally build Windows-specific Disk library
   - Basic unit tests for Disk module interface (including validation and error condition tests)
 ### Changed
-- Initial SESSION_STATE.md creation
 
 ## [0.0.1] - 2026-08-06
 ### Added

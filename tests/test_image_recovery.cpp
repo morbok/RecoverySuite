@@ -34,7 +34,7 @@ class TestImageRecovery : public QObject {
         return file.readAll();
     }
     static QByteArray jpeg() { return QByteArray::fromHex("ffd8ff") + "fixture-jpeg-payload" + QByteArray::fromHex("ffd9"); }
-    static QByteArray pdf() { return "%PDF-1.7\nfixture-pdf-payload\n%%EOF"; }
+    static QByteArray pdf() { return "%PDF-1.7\nfixture-pdf-payload\n%%EOF\r\n"; }
     static QByteArray zip() {
         QByteArray data = QByteArray::fromHex("504b0304") + QByteArray(40, 'z');
         QByteArray end(22, char{0}); end.replace(0,4,QByteArray::fromHex("504b0506"));
